@@ -1,0 +1,18 @@
+{
+  "name": "sala-imersiva",
+  "version": "1.0.0",
+  "description": "Sala de aula imersiva em 3D com avatares, presença ao vivo e painéis editáveis",
+  "main": "server.js",
+  "scripts": {
+    "start": "node --no-warnings server.js"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "express": "^4.21.2",
+    "ws": "^8.18.0"
+  },
+  "private": true,
+  "engines": {
+    "node": ">=22.13"
+  }
+}
