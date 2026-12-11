@@ -1,0 +1,30 @@
+# Contexto do projeto Sala Imersiva
+
+Leia isto antes de qualquer tarefa neste repositório.
+
+## Quem é o usuário
+
+Daniel, professor da rede pública de Santa Catarina e doutorando em Educação. A tese investiga a mediação docente em ambientes de realidade virtual imersiva com estudantes com TEA, à luz da Teoria Histórico-Cultural (vínculos, interação social, pertencimento). Ele não é programador: explique passos de servidor clique a clique, em português, e nunca peça senhas pelo chat.
+
+## O que é este repositório
+
+Sala de aula em 3D no navegador (three.js r128) com avatares animados, presença ao vivo, chat, seis reações com gestos, modo calmo e quatro painéis editáveis pelo professor. Roda num VPS próprio com Docker e Caddy (HTTPS automático).
+
+- `server.js`: Node 22, Express, WebSocket (`ws`), SQLite nativo (`node:sqlite`). Sessões assinadas por HMAC; professor entra com `SENHA_PROFESSOR`; alunos entram com código de acesso gerado no painel (`/professor`), sem dados pessoais.
+- `public/index.html`: a sala. `public/professor.html`: painel do professor.
+- `instalar.sh` (instala num Ubuntu novo), `atualizar.sh`, `docker-compose.yml`, `Caddyfile`.
+- Modelos 3D (Michelle, Soldier, Xbot do Mixamo; RobotExpressive CC0) não ficam no repositório: `scripts/baixar-modelos.sh` baixa do repositório do three.js na instalação.
+- Especificação completa: https://claude.ai/artifact/PsQgiRzatSEF5narksQ2Ei
+- Protótipo original no Claude: artefato 633ce96c-a944-4e75-84d8-2d30c1da876d
+
+## Situação (dezembro de 2026)
+
+- Etapa 1 pronta e testada localmente com dois navegadores. A montagem do contêiner Docker ainda não foi testada num servidor real.
+- Próximo passo do usuário: contratar VPS (Ubuntu 24.04, Brasil, 2 vCPU, 4 GB), registrar domínio, criar registro A, rodar `instalar.sh`.
+- Etapas seguintes: (2) sala maior com oito painéis, slides em PDF sincronizados, segundo ambiente de convivência; (3) avatares CC0 personalizáveis, substituindo os do Mixamo; (4) voz por proximidade (LiveKit) e registro de posição para análise de proximidade.
+
+## Regras
+
+- Dados de alunos: nunca guardar nome, e-mail ou foto no servidor. Registro de pesquisa só com aviso visível na tela.
+- Testar com dois navegadores (Playwright) antes de entregar mudanças na parte ao vivo.
+- Escrever para o usuário em português, de forma simples e direta, sem jargão desnecessário.
