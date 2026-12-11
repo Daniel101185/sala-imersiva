@@ -68,7 +68,7 @@ Trocar a senha do professor: edite a linha `SENHA_PROFESSOR` do arquivo `/opt/sa
 ## Problemas comuns
 
 - **O endereço não abre ou dá erro de certificado:** o domínio ainda não aponta para o servidor. Confira o registro `A` e espere até 1 hora. O certificado HTTPS é criado sozinho quando o domínio passa a apontar certo.
-- **Aluno diz que o código não funciona:** confira se a sala está aberta no painel do professor O código pode ser digitado com ou sem o hífen, em maiúsculas ou minúsculas.
+- **Aluno diz que o código não funciona:** confira se a sala está aberta no painel do professor. O código pode ser digitado com ou sem o hífen, em maiúsculas ou minúsculas.
 - **Vídeo não envia:** limite de 100 MB, formatos MP4 ou WebM.
 
 ## Dados e privacidade
