@@ -19,9 +19,9 @@ Sala de aula em 3D no navegador (three.js r128) com avatares animados, presença
 
 ## Situação (dezembro de 2026)
 
-- Etapa 1 pronta e testada localmente com dois navegadores. A montagem do contêiner Docker ainda não foi testada num servidor real.
+- Etapa 1 pronta e instalada em 12/12/2026 numa VPS Hostinger KVM 1 (Ubuntu 24.04, Campinas, IP 189.11.176.91), no domínio https://salaimersiva.com.br (Registro.br, registro A na raiz). Contrato da VPS e domínio vencem em dezembro de 2028; a VPS renova sozinha.
 - Próximo passo do usuário: contratar VPS (Ubuntu 24.04, Brasil, 2 vCPU, 4 GB), registrar domínio, criar registro A, rodar `instalar.sh`.
-- Etapas seguintes: (2) sala maior com oito painéis, slides em PDF sincronizados, segundo ambiente de convivência; (3) avatares CC0 personalizáveis, substituindo os do Mixamo; (4) voz por proximidade (LiveKit) e registro de posição para análise de proximidade.
+- Etapas seguintes: (2) sala maior com oito painéis, slides em PDF sincronizados, segundo ambiente de convivência; (3) avatares CC0 personalizáveis, substituindo os do Mixamo; (4) registro de posição para análise de proximidade. Voz foi descartada: os alunos ficam no mesmo laboratório, sem fone nem microfone, e conversam presencialmente; a interação no jogo é por texto e reações.
 
 ## Regras
 
