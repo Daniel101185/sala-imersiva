@@ -54,15 +54,16 @@ function aluno(tok) { const p = verify(tok); if (!p || p[0] !== 'aluno') return 
 /* ---------- utilidades ---------- */
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const novoCodigo = () => { let s = ''; const b = crypto.randomBytes(6); for (let i = 0; i < 6; i++) s += CODE_CHARS[b[i] % CODE_CHARS.length]; return s.slice(0, 3) + '-' + s.slice(3); };
-const PANEL_IDS = ['p1', 'p2', 'p3', 'p4'];
+const PANEL_IDS = ['p1', 'p2', 'p3', 'p4', 'p5', 'p6', 'p7', 'p8'];
 const limpaPainel = d => ({
   title: String(d && d.title || '').slice(0, 80),
   text: String(d && d.text || '').slice(0, 1500),
-  media: typeof (d && d.media) === 'string' && /^[a-f0-9]{24}\.(mp4|webm|png|jpg|webp|gif)$/.test(d.media) ? d.media : '',
-  kind: d && (d.kind === 'video' || d.kind === 'image') ? d.kind : ''
+  media: typeof (d && d.media) === 'string' && /^[a-f0-9]{24}\.(mp4|webm|png|jpg|webp|gif|pdf)$/.test(d.media) ? d.media : '',
+  kind: d && ['video', 'image', 'pdf'].includes(d.kind) ? d.kind : '',
+  pg: Math.max(1, Math.min(999, Math.floor(Number(d && d.pg) || 1)))
 });
 const todosPaineis = () => Object.fromEntries(db.prepare('SELECT id,dados FROM paineis').all().map(r => [r.id, JSON.parse(r.dados)]));
-const TIPOS = { 'video/mp4': ['mp4', 'video'], 'video/webm': ['webm', 'video'], 'image/png': ['png', 'image'], 'image/jpeg': ['jpg', 'image'], 'image/webp': ['webp', 'image'], 'image/gif': ['gif', 'image'] };
+const TIPOS = { 'video/mp4': ['mp4', 'video'], 'video/webm': ['webm', 'video'], 'image/png': ['png', 'image'], 'image/jpeg': ['jpg', 'image'], 'image/webp': ['webp', 'image'], 'image/gif': ['gif', 'image'], 'application/pdf': ['pdf', 'pdf'] };
 
 /* ---------- HTTP ---------- */
 const app = express();
@@ -147,6 +148,16 @@ app.post('/api/paineis/:id', soProf, (req, res) => {
   broadcast({ t: 'painel', id: req.params.id, dados: d });
   res.json({ ok: true });
 });
+// troca só a página do PDF (slides), sem reenviar o resto do painel
+app.post('/api/paineis/:id/pagina', soProf, (req, res) => {
+  if (!PANEL_IDS.includes(req.params.id)) return res.status(404).end();
+  const r = db.prepare('SELECT dados FROM paineis WHERE id=?').get(req.params.id);
+  if (!r) return res.status(404).json({ erro: 'Painel sem conteúdo.' });
+  const d = limpaPainel(Object.assign(JSON.parse(r.dados), { pg: req.body && req.body.pg }));
+  db.prepare('UPDATE paineis SET dados=?, atualizado=? WHERE id=?').run(JSON.stringify(d), Date.now(), req.params.id);
+  broadcast({ t: 'painel', id: req.params.id, dados: d });
+  res.json({ ok: true, pg: d.pg });
+});
 app.delete('/api/paineis/:id', soProf, (req, res) => {
   db.prepare('DELETE FROM paineis WHERE id=?').run(req.params.id);
   broadcast({ t: 'painel', id: req.params.id, dados: null });
@@ -155,7 +166,7 @@ app.delete('/api/paineis/:id', soProf, (req, res) => {
 
 app.put('/api/upload', soProf, (req, res) => {
   const tipo = TIPOS[String(req.headers['content-type'] || '').split(';')[0]];
-  if (!tipo) return res.status(415).json({ erro: 'Use MP4, WebM, PNG, JPG, WebP ou GIF.' });
+  if (!tipo) return res.status(415).json({ erro: 'Use PDF, MP4, WebM, PNG, JPG, WebP ou GIF.' });
   if (Number(req.headers['content-length'] || 0) > MAX_UPLOAD) return res.status(413).json({ erro: 'O arquivo passa de 100 MB.' });
   const nome = crypto.randomBytes(12).toString('hex') + '.' + tipo[0];
   const destino = path.join(UPLOADS, nome), tmp = destino + '.parte';

@@ -55,6 +55,11 @@ input[type=text],textarea{width:100%;font-size:16px;padding:10px 12px;border-rad
 #viewer h2{font-size:clamp(26px,4vw,40px);line-height:1.1;margin:0 0 12px}
 #vText{font-size:19px;white-space:pre-wrap;margin:12px 0}
 #vMedia video,#vMedia img{width:100%;max-height:52vh;border-radius:10px;background:#000;object-fit:contain}
+#viewer.slides .card{width:min(1200px,100%)}
+#vMedia canvas{display:block;width:auto;height:auto;max-width:100%;max-height:68vh;margin:0 auto;border-radius:8px;box-shadow:0 0 0 1px #d5dbe3}
+#vNav{display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap;margin:10px 0 4px}
+#vNav[hidden]{display:none}
+#vPg{font-weight:700;min-width:120px;text-align:center}
 .vbar{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px}
 #vEdit{border-top:1px solid var(--line);margin-top:16px;padding-top:10px}
 #vEdit textarea{min-height:140px}
@@ -116,12 +121,14 @@ body.lobby #bottom,body.lobby #log,body.lobby #pad{display:none!important}
     <div class="vbar"><span class="small" id="vSrc"></span><button id="vClose">Fechar</button></div>
     <h2 id="vTitle"></h2>
     <div id="vMedia"></div>
+    <div id="vNav" hidden><button type="button" id="vPrev">◀ Anterior</button><span id="vPg" aria-live="polite"></span><button type="button" id="vNext">Próximo ▶</button></div>
     <p id="vText"></p>
     <form id="vEdit" hidden>
       <div class="lab">Editar este painel (só professores e editores veem esta parte)</div>
       <label class="lab" for="eTitle" style="display:block">Título</label><input id="eTitle" type="text" maxlength="80">
       <label class="lab" for="eText" style="display:block">Texto da atividade</label><textarea id="eText" maxlength="1500"></textarea>
-      <label class="lab" for="eFile" style="display:block">Vídeo ou imagem (MP4, WebM, PNG, JPG; até 100 MB)</label><input id="eFile" type="file" accept="video/mp4,video/webm,image/png,image/jpeg,image/webp,image/gif">
+      <label class="lab" for="eFile" style="display:block">Slides em PDF, vídeo ou imagem (até 100 MB)</label><input id="eFile" type="file" accept="application/pdf,video/mp4,video/webm,image/png,image/jpeg,image/webp,image/gif">
+      <p class="small" style="margin:6px 0 0">Slides do PowerPoint, Canva ou Google Apresentações: salve ou baixe como PDF e envie aqui. Na sala, você passa os slides e todos veem a mesma página.</p>
       <label class="small" style="display:flex;gap:8px;align-items:center;margin-top:8px"><input id="eNoMedia" type="checkbox"> Remover a mídia atual</label>
       <div class="row" style="margin-top:14px"><button class="pri" id="eSave">Salvar no painel</button><button type="button" id="eReset">Voltar ao exemplo</button></div>
       <p class="small" id="eStatus"></p>
@@ -149,7 +156,7 @@ const ACCS=[['nenhum','Nenhum'],['bone','Boné'],['oculos','Óculos'],['fones','
 const EMOTES=[{k:'oi',t:'Oi!',c:'#2f6fde'},{k:'sim',t:'Sim',c:'#22a06b'},{k:'nao',t:'Não',c:'#e0553b'},{k:'ajuda',t:'Preciso de ajuda',c:'#d99a0b'},{k:'pausa',t:'Pausa, por favor',c:'#8a5cd6'},{k:'gostei',t:'Gostei!',c:'#e45ca0'}];
 const cleanCfg=c=>{c=c&&typeof c==='object'?c:{};return{n:String(c.n||'').replace(/[\u0000-\u001f]/g,'').slice(0,20),b:BODIES.some(b=>b[0]===c.b)?c.b:'estudante',s:SHIRTS.includes(c.s)?c.s:SHIRTS[0],k:SKINS.includes(c.k)?c.k:SKINS[1],a:ACCS.some(a=>a[0]===c.a)?c.a:'nenhum'}};
 let cfg=cleanCfg(LS.get('sala.avatar',null));
-const me={x:(Math.random()-0.5)*6,z:1.6+Math.random()*1.2,r:0,pitch:0,say:null,emo:null};
+const me={x:(Math.random()-0.5)*6,z:1.4+Math.random()*1.6,r:0,pitch:0,say:null,emo:null};
 let calm=LS.get('sala.calm',false), firstPerson=false, inLobby=true, inXR=false;
 
 /* ---------- three.js scene ---------- */
@@ -165,7 +172,7 @@ const rig=new THREE.Group();rig.add(camera);scene.add(rig);
 const hemi=new THREE.HemisphereLight(0xffffff,0x8090a0,1.0);scene.add(hemi);
 const sun=new THREE.DirectionalLight(0xffffff,0.55);sun.position.set(-6,10,4);scene.add(sun);
 const M=(c,o={})=>new THREE.MeshLambertMaterial(Object.assign({color:c},o));
-const W=22,D=16,H=4.2;
+const W=30,D=20,H=4.6;
 
 function canvasTex(w,h,draw,rep){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;if(rep){t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rep[0],rep[1])}return t}
 const floorTex=canvasTex(256,256,(g,w,h)=>{g.fillStyle='#c9d2dc';g.fillRect(0,0,w,h);g.strokeStyle='#b6c0cc';g.lineWidth=3;g.strokeRect(0,0,w,h)},[W/2,D/2]);
@@ -175,9 +182,9 @@ const wallM=M('#eef1f5'),stripeM=M('#2346d9');
 [[0,-D/2,0,W],[0,D/2,Math.PI,W],[-W/2,0,Math.PI/2,D],[W/2,0,-Math.PI/2,D]].forEach(([x,z,r,len])=>{
   const w=new THREE.Mesh(new THREE.PlaneGeometry(len,H),wallM);w.position.set(x,H/2,z);w.rotation.y=r;scene.add(w);
   const s=new THREE.Mesh(new THREE.PlaneGeometry(len,0.12),stripeM);s.position.set(x,0.9,z);s.rotation.y=r;s.translateZ(0.01);scene.add(s)});
-for(let i=-2;i<=2;i++)for(let j=-1;j<=1;j++){const l=new THREE.Mesh(new THREE.PlaneGeometry(2.4,0.9),new THREE.MeshBasicMaterial({color:'#fffdf4'}));l.rotation.x=Math.PI/2;l.position.set(i*4.2,H-0.01,j*5);scene.add(l)}
+for(let i=-3;i<=3;i++)for(let j=-1;j<=1;j++){const l=new THREE.Mesh(new THREE.PlaneGeometry(2.4,0.9),new THREE.MeshBasicMaterial({color:'#fffdf4'}));l.rotation.x=Math.PI/2;l.position.set(i*4.2,H-0.01,j*6);scene.add(l)}
 // windows on back wall
-for(let i=-1;i<=1;i++){const win=new THREE.Mesh(new THREE.PlaneGeometry(3.2,1.6),new THREE.MeshBasicMaterial({color:'#bfe0f7'}));win.position.set(i*5,2.4,D/2-0.02);win.rotation.y=Math.PI;scene.add(win)}
+for(const i of [-1.9,-0.1]){const win=new THREE.Mesh(new THREE.PlaneGeometry(3.2,1.6),new THREE.MeshBasicMaterial({color:'#bfe0f7'}));win.position.set(i*5,2.4,D/2-0.02);win.rotation.y=Math.PI;scene.add(win)}
 // desks
 const solids=[];
 const deskTop=M('#f7f8fa'),deskLeg=M('#7b8796'),chairM=M('#2346d9');
@@ -186,25 +193,33 @@ function desk(x,z,w=1.5,teacher){const g=new THREE.Group();const top=new THREE.M
   if(!teacher){const seat=new THREE.Mesh(new THREE.BoxGeometry(0.46,0.05,0.44),chairM);seat.position.set(0,0.46,0.62);g.add(seat);const back=new THREE.Mesh(new THREE.BoxGeometry(0.46,0.45,0.05),chairM);back.position.set(0,0.7,0.84);g.add(back);
     const lap=new THREE.Mesh(new THREE.BoxGeometry(0.42,0.02,0.3),M('#3a3f4b'));lap.position.set(0,0.8,0.05);g.add(lap);const scr=new THREE.Mesh(new THREE.BoxGeometry(0.42,0.28,0.02),M('#3a3f4b'));scr.position.set(0,0.95,-0.1);scr.rotation.x=-0.2;g.add(scr)}
   g.position.set(x,0,z);scene.add(g);solids.push({x1:x-w/2,x2:x+w/2,z1:z-0.4,z2:z+(teacher?0.4:0.9)})}
-desk(0,-5.6,2.6,true);
-for(const z of [-2.8,0.2])for(const x of [-6.6,-3.4,0.8,4.0])desk(x+0.8,z);
+desk(0,-7.2,2.6,true);
+for(const z of [-4.2,-1.2])for(const x of [-9.4,-6.2,-3,3,6.2,9.4])desk(x,z);
 // roda de conversa: tapete + pufes
-const rug=new THREE.Mesh(new THREE.CircleGeometry(2.6,48),M('#f2b632'));rug.rotation.x=-Math.PI/2;rug.position.set(0,0.01,5.2);scene.add(rug);
-const rugIn=new THREE.Mesh(new THREE.CircleGeometry(1.9,48),M('#f6c95a'));rugIn.rotation.x=-Math.PI/2;rugIn.position.set(0,0.015,5.2);scene.add(rugIn);
-for(let i=0;i<7;i++){const a=i/7*Math.PI*2;const p=new THREE.Mesh(new THREE.CylinderGeometry(0.3,0.34,0.4,20),M(SHIRTS[i%SHIRTS.length]));p.position.set(Math.cos(a)*2.25,0.2,5.2+Math.sin(a)*2.25);scene.add(p)}
+const rug=new THREE.Mesh(new THREE.CircleGeometry(2.6,48),M('#f2b632'));rug.rotation.x=-Math.PI/2;rug.position.set(0,0.01,6.4);scene.add(rug);
+const rugIn=new THREE.Mesh(new THREE.CircleGeometry(1.9,48),M('#f6c95a'));rugIn.rotation.x=-Math.PI/2;rugIn.position.set(0,0.015,6.4);scene.add(rugIn);
+for(let i=0;i<7;i++){const a=i/7*Math.PI*2;const p=new THREE.Mesh(new THREE.CylinderGeometry(0.3,0.34,0.4,20),M(SHIRTS[i%SHIRTS.length]));p.position.set(Math.cos(a)*2.25,0.2,6.4+Math.sin(a)*2.25);scene.add(p)}
 // plantas
-[[-10,-7],[10,-7],[-10,7],[10,7]].forEach(([x,z])=>{const pot=new THREE.Mesh(new THREE.CylinderGeometry(0.3,0.24,0.5,16),M('#c2683c'));pot.position.set(x,0.25,z);scene.add(pot);const leaf=new THREE.Mesh(new THREE.SphereGeometry(0.55,12,10),M('#3f9b5a'));leaf.position.set(x,0.95,z);scene.add(leaf)});
+[[-13.8,-8.8],[13.8,-8.8],[-13.8,8.8],[13.8,8.8],[-5.5,8.8]].forEach(([x,z])=>{const pot=new THREE.Mesh(new THREE.CylinderGeometry(0.3,0.24,0.5,16),M('#c2683c'));pot.position.set(x,0.25,z);scene.add(pot);const leaf=new THREE.Mesh(new THREE.SphereGeometry(0.55,12,10),M('#3f9b5a'));leaf.position.set(x,0.95,z);scene.add(leaf)});
 
 /* ---------- panels ---------- */
 const SAMPLE={
  p1:{title:'Boas-vindas à sala',text:'Escolha um lugar, cumprimente um colega com o botão Oi e clique em qualquer painel para ler de perto.\n\nA professora troca o conteúdo destes painéis durante a aula.'},
  p2:{title:'Combinados da turma',text:'Falamos um de cada vez.\nQuem precisar de pausa usa o botão Pausa e pode ir para a roda, no fundo da sala.\nNinguém precisa ficar perto de ninguém se não quiser.'},
  p3:{title:'Atividade em dupla',text:'Encontre um colega e fiquem lado a lado diante deste painel. Combinem uma resposta: que objeto desta sala vocês levariam numa viagem? Contem no chat.'},
- p4:{title:'Vídeo da aula',text:'A professora pode enviar aqui um vídeo curto (MP4 ou WebM, até 100 MB). Ele toca neste painel e também na tela ampliada, com som.'}};
-const PANELS=[{id:'p1',x:0,y:2.2,z:-D/2+0.06,r:0,w:7.4,h:3.5},{id:'p2',x:-W/2+0.06,y:2.1,z:-2.6,r:Math.PI/2,w:4.8,h:2.7},{id:'p3',x:-W/2+0.06,y:2.1,z:3.2,r:Math.PI/2,w:4.8,h:2.7},{id:'p4',x:W/2-0.06,y:2.1,z:0,r:-Math.PI/2,w:5.8,h:3.1}];
+ p4:{title:'Vídeo da aula',text:'A professora pode enviar aqui um vídeo curto (MP4 ou WebM, até 100 MB). Ele toca neste painel e também na tela ampliada, com som.'},
+ p5:{title:'Slides da aula',text:'Este painel recebe slides em PDF. A professora passa as páginas e todos veem o mesmo slide, no painel e na tela ampliada.'},
+ p6:{title:'Imagem do dia',text:'Uma foto, um desenho ou um mapa para a turma observar junto. Clique para ver em tamanho grande.'},
+ p7:{title:'Rotina de hoje',text:'1. Chegada e boas-vindas\n2. Atividade nos painéis\n3. Pausa na roda\n4. Conversa final'},
+ p8:{title:'Mural da turma',text:'Espaço para os trabalhos e as ideias da turma. A professora pode colocar aqui o que vocês produziram.'}};
+const PANELS=[{id:'p1',x:0,y:2.35,z:-D/2+0.06,r:0,w:8.4,h:4.0},{id:'p5',x:-10.2,y:2.2,z:-D/2+0.06,r:0,w:5.6,h:3.2},{id:'p6',x:10.2,y:2.2,z:-D/2+0.06,r:0,w:5.6,h:3.2},
+ {id:'p2',x:-W/2+0.06,y:2.2,z:-4.6,r:Math.PI/2,w:5.6,h:3.2},{id:'p3',x:-W/2+0.06,y:2.2,z:3.4,r:Math.PI/2,w:5.6,h:3.2},
+ {id:'p4',x:W/2-0.06,y:2.2,z:-4.6,r:-Math.PI/2,w:5.6,h:3.2},{id:'p7',x:W/2-0.06,y:2.2,z:3.4,r:-Math.PI/2,w:5.6,h:3.2},
+ {id:'p8',x:9.6,y:2.2,z:D/2-0.06,r:Math.PI,w:5.6,h:3.2}];
 const clickables=[];
 const idOk=s=>typeof s==='string'&&/^[A-Za-z0-9_.-]{1,120}$/.test(s);
-const cleanPanel=d=>({title:String(d&&d.title||'').slice(0,80),text:String(d&&d.text||'').slice(0,1500),media:idOk(d&&d.media)?d.media:'',kind:d&&d.kind==='image'?'image':(d&&d.kind==='video'?'video':'')});
+const cleanPanel=d=>({title:String(d&&d.title||'').slice(0,80),text:String(d&&d.text||'').slice(0,1500),media:idOk(d&&d.media)?d.media:'',kind:d&&['image','video','pdf'].includes(d.kind)?d.kind:'',pg:Math.max(1,Math.min(999,Math.floor(+(d&&d.pg)||1)))});
+const isFull=d=>!!d.media&&(d.kind==='pdf'||!d.text.trim());
 function wrap(g,text,maxW){const out=[];for(const para of String(text).split('\n')){if(!para){out.push('');continue}let line='';for(const w of para.split(' ')){const t=line?line+' '+w:w;if(g.measureText(t).width>maxW&&line){out.push(line);line=w}else line=t}out.push(line)}return out}
 PANELS.forEach(p=>{
   const g=new THREE.Group();g.position.set(p.x,p.y,p.z);g.rotation.y=p.r;scene.add(g);
@@ -215,26 +230,43 @@ PANELS.forEach(p=>{
   p.media=new THREE.Mesh(new THREE.PlaneGeometry(1,1),new THREE.MeshBasicMaterial({color:0xffffff}));p.media.position.set(p.w*0.24,-0.05,0.06);p.media.visible=false;g.add(p.media);
   p.mesh.userData.panel=p.media.userData.panel=p;clickables.push(p.mesh,p.media);
   p.data=cleanPanel(SAMPLE[p.id]);p.fromDb=false;p.cur='';drawPanel(p)});
-function drawPanel(p){const g=p.ctx,w=p.canvas.width,h=p.canvas.height,d=p.data,hasM=!!d.media;
+function drawPanel(p){const g=p.ctx,w=p.canvas.width,h=p.canvas.height,d=p.data,hasM=!!d.media,full=isFull(d);
   g.fillStyle='#10233f';g.fillRect(0,0,w,h);g.fillStyle='#2346d9';g.fillRect(0,0,w,12);
+  if(full){g.fillStyle='#ffffff';g.font='700 50px "Atkinson Hyperlegible", sans-serif';let t=d.title||'';while(t&&g.measureText(t).width>w-(d.kind==='pdf'?420:120))t=t.slice(0,-2);g.fillText(t+(t!==(d.title||'')?'…':''),60,76);
+    if(d.kind==='pdf'&&p.pdfN){g.textAlign='right';g.fillStyle='#d7e2f2';g.font='400 36px "Atkinson Hyperlegible", sans-serif';g.fillText('Slide '+p.pdfPg+' de '+p.pdfN,w-60,74);g.textAlign='left'}
+    if(!p.mediaReady||p.mediaErr){g.fillStyle='#1b3358';g.fillRect(w*0.03,h*0.14,w*0.94,h*0.8);g.fillStyle='#8fa3c2';g.font='400 36px sans-serif';g.textAlign='center';g.fillText(p.mediaErr?'Não foi possível abrir o arquivo':'Carregando…',w/2,h*0.55);g.textAlign='left'}
+    p.tex.needsUpdate=true;return}
   const tw=hasM?w*0.43:w-120;let y=96;
   g.fillStyle='#ffffff';g.font='700 62px "Atkinson Hyperlegible", sans-serif';
   for(const l of wrap(g,d.title||'Sem título',tw).slice(0,2)){g.fillText(l,60,y);y+=70}
   y+=10;g.fillStyle='#d7e2f2';g.font='400 38px "Atkinson Hyperlegible", sans-serif';
   for(const l of wrap(g,d.text,tw)){if(y>h-70){g.fillText('… clique para ler tudo',60,y);break}g.fillText(l,60,y);y+=l?50:26}
   if(!p.fromDb){g.font='400 26px "Atkinson Hyperlegible", sans-serif';g.fillStyle='#8fa3c2';g.fillText('Conteúdo de exemplo · clique para ampliar',60,h-34)}
-  if(hasM&&!p.mediaReady){g.fillStyle='#1b3358';g.fillRect(w*0.52,h*0.12,w*0.44,h*0.72);g.fillStyle='#8fa3c2';g.font='400 32px sans-serif';g.fillText('Carregando mídia…',w*0.6,h*0.5)}
+  if(hasM&&(!p.mediaReady||p.mediaErr)){g.fillStyle='#1b3358';g.fillRect(w*0.52,h*0.12,w*0.44,h*0.72);g.fillStyle='#8fa3c2';g.font='400 32px sans-serif';g.fillText(p.mediaErr?'Arquivo indisponível':'Carregando mídia…',w*0.6,h*0.5)}
   p.tex.needsUpdate=true}
-function fitMedia(p,mw,mh){const bw=p.w*0.48,bh=p.h*0.78,a=mw/mh;let x=bw,y=bw/a;if(y>bh){y=bh;x=bh*a}p.media.scale.set(x,y,1);p.media.visible=true;p.mediaReady=true;drawPanel(p)}
-function setMedia(p){const d=p.data,key=d.media?d.kind+':'+d.media:'';if(key===p.cur)return;p.cur=key;
+function fitMedia(p,mw,mh){const full=isFull(p.data),bw=p.w*(full?0.94:0.48),bh=p.h*(full?0.8:0.78),a=mw/mh;let x=bw,y=bw/a;if(y>bh){y=bh;x=bh*a}
+  p.media.position.set(full?0:p.w*0.24,full?-p.h*0.06:-0.05,0.06);p.media.scale.set(x,y,1);p.media.visible=true;p.mediaReady=true;p.mediaErr=false;drawPanel(p)}
+function setMap(p,t){const old=p.media.material.map;p.media.material.map=t;p.media.material.needsUpdate=true;if(old&&old!==t)old.dispose()}
+let pdfLib=null;const pdfDocs={};
+function loadPdfJs(){return pdfLib||(pdfLib=new Promise((ok,bad)=>{const sc=document.createElement('script');sc.src='js/pdf.min.js';sc.onload=()=>{pdfjsLib.GlobalWorkerOptions.workerSrc='js/pdf.worker.min.js';ok(pdfjsLib)};sc.onerror=()=>{pdfLib=null;bad(new Error('pdf.js'))};document.head.appendChild(sc)}))}
+const getPdf=id=>pdfDocs[id]||(pdfDocs[id]=loadPdfJs().then(L=>L.getDocument({url:'/arquivos/'+id,isEvalSupported:false}).promise).catch(e=>{delete pdfDocs[id];throw e}));
+async function renderPdf(id,pg,width){const doc=await getPdf(id);const n=doc.numPages;pg=Math.max(1,Math.min(n,pg));const page=await doc.getPage(pg);const v0=page.getViewport({scale:1});const vp=page.getViewport({scale:Math.min(3,width/v0.width)});
+  const c=document.createElement('canvas');c.width=Math.round(vp.width);c.height=Math.round(vp.height);const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);await page.render({canvasContext:g,viewport:vp}).promise;return{c,n,pg}}
+async function pdfToPanel(p){const d=p.data,seq=p.seq=(p.seq||0)+1;
+  try{const r=await renderPdf(d.media,d.pg,1600);if(seq!==p.seq)return;p.pdfN=r.n;p.pdfPg=r.pg;const t=new THREE.CanvasTexture(r.c);t.encoding=THREE.sRGBEncoding;t.anisotropy=4;setMap(p,t);fitMedia(p,r.c.width,r.c.height)}
+  catch(e){if(seq!==p.seq)return;p.mediaReady=true;p.mediaErr=true;drawPanel(p)}}
+function setMedia(p){const d=p.data,key=d.media?d.kind+':'+d.media:'';
+  if(key===p.cur){if(d.kind==='pdf'&&d.pg!==p.pdfPg)pdfToPanel(p);else if(p.mediaReady&&!p.mediaErr&&p.media.material.map){const im=p.media.material.map.image;fitMedia(p,im.videoWidth||im.width||16,im.videoHeight||im.height||9)}return}
+  p.cur=key;p.seq=(p.seq||0)+1;p.pdfN=0;p.mediaErr=false;
   if(p.video){p.video.pause();p.video.removeAttribute('src');p.video.load();p.video=null}
-  if(p.media.material.map){p.media.material.map.dispose();p.media.material.map=null;p.media.material.needsUpdate=true}
+  setMap(p,null);
   p.media.visible=false;p.mediaReady=false;if(!d.media){drawPanel(p);return}
   const url='/arquivos/'+d.media;
-  if(d.kind==='video'){const v=document.createElement('video');v.muted=true;v.loop=true;v.playsInline=true;v.preload='auto';v.src=url;p.video=v;
-    v.addEventListener('loadedmetadata',()=>{const t=new THREE.VideoTexture(v);t.encoding=THREE.sRGBEncoding;p.media.material.map=t;p.media.material.needsUpdate=true;fitMedia(p,v.videoWidth||16,v.videoHeight||9);if(!calm)v.play().catch(()=>{})});
-    v.addEventListener('error',()=>{p.mediaReady=true;drawPanel(p)})}
-  else{const img=new Image();img.onload=()=>{const t=new THREE.Texture(img);t.encoding=THREE.sRGBEncoding;t.needsUpdate=true;p.media.material.map=t;p.media.material.needsUpdate=true;fitMedia(p,img.naturalWidth,img.naturalHeight)};img.src=url}
+  if(d.kind==='pdf')pdfToPanel(p);
+  else if(d.kind==='video'){const v=document.createElement('video');v.muted=true;v.loop=true;v.playsInline=true;v.preload='auto';v.src=url;p.video=v;
+    v.addEventListener('loadedmetadata',()=>{const t=new THREE.VideoTexture(v);t.encoding=THREE.sRGBEncoding;setMap(p,t);fitMedia(p,v.videoWidth||16,v.videoHeight||9);if(!calm)v.play().catch(()=>{})});
+    v.addEventListener('error',()=>{p.mediaReady=true;p.mediaErr=true;drawPanel(p)})}
+  else{const img=new Image();img.onload=()=>{const t=new THREE.Texture(img);t.encoding=THREE.sRGBEncoding;t.needsUpdate=true;setMap(p,t);fitMedia(p,img.naturalWidth,img.naturalHeight)};img.onerror=()=>{p.mediaReady=true;p.mediaErr=true;drawPanel(p)};img.src=url}
   drawPanel(p)}
 document.fonts&&document.fonts.ready.then(()=>PANELS.forEach(drawPanel));
 
@@ -332,7 +364,7 @@ function applyCalm(){$('#calmBtn').setAttribute('aria-pressed',calm);scene.backg
   PANELS.forEach(p=>{if(p.video){if(calm)p.video.pause();else if(unlocked)p.video.play().catch(()=>{})}})}
 applyCalm();
 $('#viewBtn').onclick=()=>{firstPerson=!firstPerson;$('#viewBtn').textContent=firstPerson?'3ª pessoa':'1ª pessoa'};
-$('#rodaBtn').onclick=()=>{me.x=0;me.z=3.4;me.r=Math.PI;toast('Você está na roda de conversa.')};
+$('#rodaBtn').onclick=()=>{me.x=0;me.z=4.6;me.r=Math.PI;toast('Você está na roda de conversa.')};
 
 /* ---------- emotes and chat ---------- */
 EMOTES.forEach(em=>{const b=document.createElement('button');b.type='button';b.textContent=em.t;b.style.setProperty('--c',em.c);b.onclick=()=>doEmote(em.k);$('#emotes').appendChild(b)});
@@ -343,9 +375,21 @@ function addLog(name,text,mine){const d=document.createElement('div');const s=do
 /* ---------- panel viewer / editor ---------- */
 let current=null,canEdit=false;
 function openViewer(p){current=p;const d=p.data;$('#vTitle').textContent=d.title||'Sem título';$('#vText').textContent=d.text;$('#vSrc').textContent=p.fromDb?'Painel da professora':'Conteúdo de exemplo';
-  const vm=$('#vMedia');vm.innerHTML='';if(d.media){const url='/arquivos/'+d.media;if(d.kind==='video'){const v=document.createElement('video');v.controls=true;v.playsInline=true;v.src=url;vm.appendChild(v)}else{const i=document.createElement('img');i.alt='Imagem do painel';i.src=url;vm.appendChild(i)}}
+  const vm=$('#vMedia');vm.innerHTML='';$('#vNav').hidden=true;$('#viewer').classList.toggle('slides',d.kind==='pdf'&&!!d.media);
+  if(d.media){const url='/arquivos/'+d.media;if(d.kind==='pdf')viewerPdf(p);else if(d.kind==='video'){const v=document.createElement('video');v.controls=true;v.playsInline=true;v.src=url;vm.appendChild(v)}else{const i=document.createElement('img');i.alt='Imagem do painel';i.src=url;vm.appendChild(i)}}
   $('#vEdit').hidden=!canEdit;if(canEdit){$('#eTitle').value=d.title;$('#eText').value=d.text;$('#eFile').value='';$('#eNoMedia').checked=false;$('#eStatus').textContent=''}
   $('#viewer').hidden=false;$('#vClose').focus()}
+let vSeq=0;
+async function viewerPdf(p){const d=p.data,seq=++vSeq,vm=$('#vMedia');$('#vNav').hidden=false;$('#vPg').textContent='Carregando…';
+  $('#vPrev').hidden=$('#vNext').hidden=!canEdit;
+  try{const r=await renderPdf(d.media,d.pg,Math.min(2400,Math.max(900,(vm.clientWidth||800)*Math.min(2,devicePixelRatio||1))));if(seq!==vSeq||current!==p)return;
+    r.c.setAttribute('role','img');r.c.setAttribute('aria-label','Slide '+r.pg+' de '+r.n);vm.innerHTML='';vm.appendChild(r.c);
+    $('#vPg').textContent='Slide '+r.pg+' de '+r.n;$('#vPrev').disabled=r.pg<=1;$('#vNext').disabled=r.pg>=r.n;p.vN=r.n}
+  catch(e){if(seq===vSeq)$('#vPg').textContent='Não foi possível abrir o PDF.'}}
+async function irSlide(delta){const p=current;if(!p||!canEdit||p.data.kind!=='pdf')return;const n=p.vN||p.pdfN||999,pg=Math.max(1,Math.min(n,p.data.pg+delta));if(pg===p.data.pg)return;
+  try{await api('/api/paineis/'+p.id+'/pagina',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({pg})})}catch(e){toast(e.message)}}
+$('#vPrev').onclick=()=>irSlide(-1);$('#vNext').onclick=()=>irSlide(1);
+addEventListener('keydown',e=>{if($('#viewer').hidden||e.target.closest('input,textarea')||!current||current.data.kind!=='pdf')return;if(e.key==='ArrowRight'||e.key==='PageDown'){e.preventDefault();irSlide(1)}else if(e.key==='ArrowLeft'||e.key==='PageUp'){e.preventDefault();irSlide(-1)}});
 function closeViewer(){$('#viewer').hidden=true;const v=$('#vMedia video');if(v)v.pause();current=null}
 $('#vClose').onclick=closeViewer;$('#viewer').addEventListener('click',e=>{if(e.target.id==='viewer')closeViewer()});
 addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#viewer').hidden)closeViewer()});
@@ -353,11 +397,13 @@ const api=async(url,opt={})=>{const r=await fetch(url,opt);const j=await r.json(
 $('#vEdit').addEventListener('submit',async e=>{e.preventDefault();if(!current||!canEdit)return;const p=current,st=$('#eStatus'),btn=$('#eSave');btn.disabled=true;
   try{let media=p.fromDb?p.data.media:'',kind=p.fromDb?p.data.kind:'';if($('#eNoMedia').checked){media='';kind=''}
     const f=$('#eFile').files[0];if(f){if(f.size>100*1024*1024)throw new Error('O arquivo passa de 100 MB.');st.textContent='Enviando arquivo… (vídeos grandes podem levar alguns minutos)';const a=await api('/api/upload',{method:'PUT',headers:{'Content-Type':f.type},body:f});media=a.id;kind=a.kind}
-    st.textContent='Salvando…';await api('/api/paineis/'+p.id,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({title:$('#eTitle').value.trim().slice(0,80),text:$('#eText').value.slice(0,1500),media,kind})});st.textContent='Salvo. Todos na sala já veem a mudança.'}
+    st.textContent='Salvando…';const pg=media&&media===p.data.media&&p.fromDb?p.data.pg:1;await api('/api/paineis/'+p.id,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({title:$('#eTitle').value.trim().slice(0,80),text:$('#eText').value.slice(0,1500),media,kind,pg})});st.textContent='Salvo. Todos na sala já veem a mudança.'}
   catch(err){st.textContent=err.message||'Não foi possível salvar.'}
   btn.disabled=false});
 $('#eReset').onclick=async()=>{if(!current||!canEdit)return;try{await api('/api/paineis/'+current.id,{method:'DELETE'});$('#eStatus').textContent='O painel voltou ao conteúdo de exemplo.'}catch(e){$('#eStatus').textContent=e.message}};
-function applyPanel(id,data){const p=PANELS.find(q=>q.id===id);if(!p)return;p.fromDb=!!data;p.data=cleanPanel(data||SAMPLE[id]);setMedia(p);drawPanel(p);if(current===p&&!$('#viewer').hidden&&!canEdit)openViewer(p)}
+function applyPanel(id,data){const p=PANELS.find(q=>q.id===id);if(!p)return;const old=p.data;p.fromDb=!!data;p.data=cleanPanel(data||SAMPLE[id]);setMedia(p);drawPanel(p);
+  if(current===p&&!$('#viewer').hidden){const d=p.data,onlyPg=old&&old.media===d.media&&old.kind===d.kind&&old.title===d.title&&old.text===d.text;
+    if(onlyPg&&d.kind==='pdf'){$('#vSrc').textContent=p.fromDb?'Painel da professora':'Conteúdo de exemplo';viewerPdf(p)}else if(!canEdit)openViewer(p);else{const ed=$('#eStatus').textContent;openViewer(p);$('#eStatus').textContent=ed}}}
 
 /* ---------- live room ---------- */
 let ws=null,wantConn=false,retry=0,lastSent=0,lastKey='';const peers=new Map();

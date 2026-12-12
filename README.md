@@ -1,6 +1,6 @@
 # Sala Imersiva
 
-Sala de aula em 3D no navegador: os alunos escolhem um avatar e se veem andando em tempo real, conversam por chat e reações, e o professor edita painéis com texto, imagem e vídeo. Funciona no computador, no celular e no navegador do Meta Quest.
+Sala de aula em 3D no navegador: os alunos escolhem um avatar e se veem andando em tempo real, conversam por chat e reações, e o professor edita oito painéis com texto, imagem, vídeo e slides em PDF. Funciona no computador, no celular e no navegador do Meta Quest.
 
 Desenvolvida com auxílio de IA (Claude, da Anthropic) para pesquisa de doutorado sobre mediação docente em ambientes de realidade virtual imersiva com estudantes com TEA.
 
@@ -39,7 +39,7 @@ curl -fsSL https://raw.githubusercontent.com/Daniel101185/sala-imersiva/main/ins
 2. Gere os códigos dos alunos. Guarde fora do servidor a lista que liga cada rótulo (T1-01, T1-02…) ao nome do aluno.
 3. Clique em **Abrir a sala**.
 4. Entregue a cada aluno o endereço `https://sala.seudominio.com.br` e o código dele.
-5. Para editar os painéis, clique em **Entrar na sala como professor** e depois num painel.
+5. Para editar os painéis, clique em **Entrar na sala como professor** e depois num painel. Para usar slides, salve a apresentação como PDF e envie no painel; com a tela ampliada aberta, passe os slides pelos botões ou pelas setas do teclado, e todos veem a mesma página.
 
 ## Manutenção
 
@@ -69,12 +69,12 @@ Trocar a senha do professor: edite a linha `SENHA_PROFESSOR` do arquivo `/opt/sa
 
 - **O endereço não abre ou dá erro de certificado:** o domínio ainda não aponta para o servidor. Confira o registro `A` e espere até 1 hora. O certificado HTTPS é criado sozinho quando o domínio passa a apontar certo.
 - **Aluno diz que o código não funciona:** confira se a sala está aberta no painel do professor. O código pode ser digitado com ou sem o hífen, em maiúsculas ou minúsculas.
-- **Vídeo não envia:** limite de 100 MB, formatos MP4 ou WebM.
+- **Arquivo não envia:** limite de 100 MB; formatos PDF, MP4, WebM, PNG, JPG, WebP ou GIF.
 
 ## Dados e privacidade
 
 - O servidor guarda apenas rótulos e códigos de acesso, nunca nomes, e-mails ou fotos de alunos.
-- O registro de pesquisa só funciona quando o professor liga e mostra um aviso na tela dos alunos. Grava entradas, saídas e reações com data e hora. Voz e chat não são gravados.
+- O registro de pesquisa só funciona quando o professor liga e mostra um aviso na tela dos alunos. Grava entradas, saídas e reações com data e hora. O chat não é gravado.
 - Tudo fica no servidor contratado por você (`/opt/sala-imersiva/dados`).
 
 ## Créditos e licenças
@@ -82,3 +82,4 @@ Trocar a senha do professor: edite a linha `SENHA_PROFESSOR` do arquivo `/opt/sa
 - Código: licença MIT.
 - three.js (MIT). Personagens baixados do repositório de exemplos do three.js durante a instalação: RobotExpressive, de Tomás Laulhé (Quaternius), CC0; Soldier, Xbot e Michelle, do Mixamo (Adobe), a serem substituídos por modelos CC0 numa próxima versão.
 - Fonte Atkinson Hyperlegible (Braille Institute, licença OFL).
+- pdf.js 3.11.174 (Mozilla, licença Apache 2.0), para mostrar slides em PDF.
