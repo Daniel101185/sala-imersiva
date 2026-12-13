@@ -31,7 +31,7 @@ CREATE TABLE IF NOT EXISTS eventos (id INTEGER PRIMARY KEY AUTOINCREMENT, ts INT
 CREATE TABLE IF NOT EXISTS posicoes (ts INTEGER, rotulo TEXT, x REAL, z REAL);
 `);
 // colunas acrescentadas depois da primeira versão
-for (const [t, c] of [['eventos', 'alvo TEXT'], ['eventos', 'papel TEXT'], ['eventos', 'duracao REAL'], ['alunos', 'avatar TEXT']]) { try { db.exec(`ALTER TABLE ${t} ADD COLUMN ${c}`); } catch {} }
+for (const [t, c] of [['eventos', 'alvo TEXT'], ['eventos', 'papel TEXT'], ['eventos', 'duracao REAL'], ['alunos', 'avatar TEXT'], ['eventos', 'grupo TEXT']]) { try { db.exec(`ALTER TABLE ${t} ADD COLUMN ${c}`); } catch {} }
 const getAjuste = (k, d) => { const r = db.prepare('SELECT valor FROM ajustes WHERE chave=?').get(k); return r ? r.valor : d; };
 const setAjuste = (k, v) => db.prepare('INSERT INTO ajustes(chave,valor) VALUES(?,?) ON CONFLICT(chave) DO UPDATE SET valor=excluded.valor').run(k, String(v));
 const salaAberta = () => getAjuste('aberta', '0') === '1';
@@ -40,8 +40,9 @@ const registroAtivo = () => getAjuste('registro', '0') === '1';
 const chatGravado = () => registroAtivo() && getAjuste('registro_chat', '0') === '1';
 // tipo: entrou, saiu, reacao, cartao, mensagem, proximidade, ajuda_atendida, chamar_turma, atencao, aviso, rotina, quadro...
 // alvo: com quem (rótulo, TURMA ou vazio); papel: iniciativa, resposta, aproximou-se; duracao em segundos
-const logEvento = (rotulo, tipo, detalhe = '', alvo = '', papel = '', duracao = null, ts = Date.now()) => {
-  if (registroAtivo()) db.prepare('INSERT INTO eventos(ts,rotulo,tipo,detalhe,alvo,papel,duracao) VALUES(?,?,?,?,?,?,?)').run(ts, rotulo, tipo, String(detalhe).slice(0, 240), alvo || '', papel || '', duracao);
+const logEvento = (rotulo, tipo, detalhe = '', alvo = '', papel = '', duracao = null, ts = Date.now(), grupo = null) => {
+  const g = grupo == null ? (typeof grupoDe === 'function' ? grupoDe(rotulo) : 0) : grupo;
+  if (registroAtivo()) db.prepare('INSERT INTO eventos(ts,rotulo,tipo,detalhe,alvo,papel,duracao,grupo) VALUES(?,?,?,?,?,?,?,?)').run(ts, rotulo, tipo, String(detalhe).slice(0, 240), alvo || '', papel || '', duracao, g ? 'Grupo ' + g : '');
 };
 
 /* ---------- sessões assinadas ---------- */
@@ -147,15 +148,15 @@ const csvq = v => typeof v === 'number' ? String(v).replace('.', ',') : '"' + St
 const dataBR = ts => new Date(ts).toLocaleString('sv-SE', { timeZone: 'America/Sao_Paulo' });
 function enviarCSV(res, nome, cab, linhas) { res.set('Content-Type', 'text/csv; charset=utf-8').set('Content-Disposition', `attachment; filename="${nome}"`).send('\ufeff' + [cab.join(';'), ...linhas.map(l => l.map(csvq).join(';'))].join('\r\n')); }
 app.get('/api/professor/eventos.csv', soProf, (req, res) => {
-  const rows = db.prepare('SELECT ts,rotulo,tipo,alvo,papel,duracao,detalhe FROM eventos ORDER BY ts,id').all();
-  enviarCSV(res, 'registro-eventos.csv', ['data_hora', 'participante', 'tipo', 'com_quem', 'papel', 'duracao_s', 'detalhe'],
-    rows.map(r => [dataBR(r.ts), r.rotulo, r.tipo, r.alvo || '', r.papel || '', r.duracao == null ? '' : Math.round(r.duracao * 10) / 10, r.detalhe || '']));
+  const rows = db.prepare('SELECT ts,rotulo,tipo,alvo,papel,duracao,detalhe,grupo FROM eventos ORDER BY ts,id').all();
+  enviarCSV(res, 'registro-eventos.csv', ['data_hora', 'participante', 'grupo', 'tipo', 'com_quem', 'papel', 'duracao_s', 'detalhe'],
+    rows.map(r => [dataBR(r.ts), r.rotulo, r.grupo || '', r.tipo, r.alvo || '', r.papel || '', r.duracao == null ? '' : Math.round(r.duracao * 10) / 10, r.detalhe || '']));
 });
 // resumo por par: tempo juntos, episódios de proximidade, iniciativas e respostas em cada direção
 app.get('/api/professor/interacoes.csv', soProf, (req, res) => {
   const pares = new Map();
   const par = (a, b) => { const [x, y] = [a, b].sort(); const k = x + '|' + y; if (!pares.has(k)) pares.set(k, { a: x, b: y, ep: 0, tempo: 0, apA: 0, apB: 0, iniA: 0, resA: 0, iniB: 0, resB: 0 }); return pares.get(k); };
-  for (const r of db.prepare("SELECT rotulo,tipo,alvo,papel,duracao FROM eventos WHERE alvo<>'' AND alvo<>'TURMA' AND alvo<>'ADULTOS'").all()) {
+  for (const r of db.prepare("SELECT rotulo,tipo,alvo,papel,duracao FROM eventos WHERE alvo<>'' AND alvo<>'TURMA' AND alvo<>'ADULTOS' AND alvo NOT LIKE 'GRUPO %'").all()) {
     const p = par(r.rotulo, r.alvo), deA = r.rotulo === p.a;
     if (r.tipo === 'proximidade') { p.ep++; p.tempo += r.duracao || 0; if (deA) p.apA++; else p.apB++; }
     else if (['mensagem', 'reacao', 'cartao'].includes(r.tipo)) { if (r.papel === 'resposta') { if (deA) p.resA++; else p.resB++; } else { if (deA) p.iniA++; else p.iniB++; } }
@@ -290,7 +291,21 @@ function alvoDoAto(id, eu, para) {
   for (const [k, p] of pessoas) { if (k === id || !p.av || p.x == null) continue; const d = dist(eu, p); if (d < md) { md = d; melhor = p; } }
   return melhor;
 }
+/* grupos de conversa: rótulo -> número do grupo (0 = sem grupo); a professora define, e o chat de quem tem grupo só chega ao grupo e aos adultos */
+let grupos = lerJSON('grupos', {});
+const grupoDe = rot => Number(grupos[rot]) || 0;
+const ultimaFalaGrupo = new Map(); // grupo -> {rotulo, ts}
+function listaGrupos() { const o = {}; for (const [k, p] of pessoas) o[k] = p.prof ? 0 : grupoDe(p.rotulo); return o; }
+function salvarGrupos(papel, detalhe) { setAjuste('grupos', JSON.stringify(grupos)); broadcast({ t: 'grupos', lista: listaGrupos() }); if (detalhe) logEvento(PAPEIS[papel] || 'PROFESSORA', 'grupos', detalhe, 'TURMA', '', null, Date.now(), 0); }
 function registrarAto(id, eu, tipo, detalhe, para) {
+  const g = eu.prof ? 0 : grupoDe(eu.rotulo);
+  if (tipo === 'mensagem' && g && !(para && pessoas.has(para))) {
+    const ult = ultimaFalaGrupo.get(g), agora = Date.now();
+    const resposta = ult && ult.rotulo !== eu.rotulo && agora - ult.ts < JANELA_RESPOSTA;
+    ultimaFalaGrupo.set(g, { rotulo: eu.rotulo, ts: agora });
+    logEvento(eu.rotulo, tipo, detalhe, 'GRUPO ' + g, resposta ? 'resposta' : 'iniciativa');
+    return;
+  }
   const alvo = alvoDoAto(id, eu, para), agora = Date.now();
   if (!alvo) { logEvento(eu.rotulo, tipo, detalhe, 'TURMA', 'iniciativa'); return; }
   const resposta = agora - (ultimoAto.get(alvo.rotulo + '>' + eu.rotulo) || 0) < JANELA_RESPOSTA;
@@ -333,6 +348,18 @@ function lugarSentado(p) {
   for (let j = 0; j < 2; j++) for (let i = 0; i < 6; i++) if (Math.abs(p.x - xs[i]) < 0.4 && Math.abs(p.z - (zs[j] + 0.6)) < 0.4) return 'carteira ' + (j * 6 + i + 1);
   return 'chão';
 }
+// presença para cada pessoa; a fala do chat de quem está num grupo só vai ao grupo, aos adultos e a quem foi chamado pelo nome
+function enviarPresenca(id, eu) {
+  const g = eu.prof ? 0 : grupoDe(eu.rotulo), say = eu.av && eu.av.say;
+  const cheio = JSON.stringify({ t: 'p', id, av: eu.av, lugar: eu.lugar, grupo: g, adulto: eu.prof });
+  let semFala = null;
+  for (const [k, q] of pessoas) {
+    if (k === id || q.ws.readyState !== 1) continue;
+    const ve = !g || !say || q.prof || grupoDe(q.rotulo) === g || (say && say.to === k);
+    if (ve) q.ws.send(cheio);
+    else { if (!semFala) { const av = Object.assign({}, eu.av); delete av.say; semFala = JSON.stringify({ t: 'p', id, av, lugar: eu.lugar, grupo: g, adulto: eu.prof }); } q.ws.send(semFala); }
+  }
+}
 const num = (v, lo, hi) => { v = Number(v); return Number.isFinite(v) ? Math.max(lo, Math.min(hi, v)) : 0; };
 const DESTINOS = ['roda', 'calmo', 'lugares', 'p1', 'p2', 'p3', 'p4', 'p5', 'p6', 'p7', 'p8'];
 
@@ -348,7 +375,9 @@ wss.on('connection', (ws, req) => {
   logEvento(rotulo, 'entrou');
   ws.send(JSON.stringify({ t: 'oi', id, professor: prof, papel, registro: registroAtivo(), chat: chatGravado(), paineis: todosPaineis(), atencao,
     rotina: lerJSON('rotina', ROTINA_PADRAO), quadro: lerJSON('quadro', QUADRO_PADRAO), ajudas: prof ? listaAjudas() : [],
-    pessoas: [...pessoas].filter(([k, p]) => k !== id && p.av).map(([k, p]) => ({ id: k, av: p.av, lugar: p.lugar })) }));
+    meuGrupo: prof ? 0 : grupoDe(rotulo), grupos: listaGrupos(),
+    pessoas: [...pessoas].filter(([k, p]) => k !== id && p.av).map(([k, p]) => ({ id: k, av: p.av, lugar: p.lugar, grupo: p.prof ? 0 : grupoDe(p.rotulo), adulto: p.prof })) }));
+  broadcast({ t: 'grupos', lista: listaGrupos() }, id);
   ws.on('pong', () => { eu.vivo = true; });
   ws.on('message', raw => {
     let m; try { m = JSON.parse(raw); } catch { return; }
@@ -367,7 +396,7 @@ wss.on('connection', (ws, req) => {
       if (g && typeof g === 'object' && g.ts !== eu.gesTs) { eu.gesTs = g.ts; if (g.k === 'acenar') registrarAto(id, eu, 'gesto', 'acenou', g.to); else if (g.k === 'pular') logEvento(rotulo, 'pulou'); }
       const st = typeof m.av.st === 'number' ? m.av.st : null;
       if ((st != null) !== !!eu.sentado) { eu.sentado = st != null; logEvento(rotulo, eu.sentado ? 'sentou' : 'levantou', eu.sentado ? lugarSentado(eu) : ''); }
-      broadcast({ t: 'p', id, av: m.av, lugar: eu.lugar }, id);
+      enviarPresenca(id, eu);
       return;
     }
     if (m.t === 'quadro-mover') {
@@ -378,6 +407,15 @@ wss.on('connection', (ws, req) => {
       return;
     }
     if (!prof) return; // daqui para baixo, só professora e pesquisador
+    if (m.t === 'grupo-def') { const q = pessoas.get(m.id); if (!q || q.prof) return; const n = Math.max(0, Math.min(8, Math.floor(Number(m.g)) || 0));
+      if (n) grupos[q.rotulo] = n; else delete grupos[q.rotulo]; salvarGrupos(papel, `${q.rotulo} → ${n ? 'Grupo ' + n : 'sem grupo'}`); return; }
+    if (m.t === 'grupos-sortear') { const tam = Math.max(2, Math.min(6, Math.floor(Number(m.tamanho)) || 3));
+      const al = [...pessoas.values()].filter(p => !p.prof && p.av).map(p => p.rotulo).sort(() => Math.random() - 0.5);
+      grupos = {}; al.forEach((r, i) => { grupos[r] = Math.floor(i / tam) + 1; });
+      // grupo final com uma pessoa só: junta ao anterior
+      const ng = Math.ceil(al.length / tam); if (al.length > tam && al.length % tam === 1) grupos[al[al.length - 1]] = ng - 1;
+      salvarGrupos(papel, 'sorteio em grupos de ' + tam + ': ' + al.map(r => r + '=' + grupos[r]).join(', ')); return; }
+    if (m.t === 'grupos-limpar') { grupos = {}; salvarGrupos(papel, 'grupos desfeitos'); return; }
     if (m.t === 'sumir') { if (eu.av) { eu.av = null; broadcast({ t: 'saiu', id }, id); } return; }
     if (m.t === 'atendido') { const a = ajudas.get(m.id); if (!a) return; ajudas.delete(m.id); paraAdultos({ t: 'ajudas', lista: listaAjudas() });
       logEvento(rotulo, 'ajuda_atendida', 'espera até ser atendido', a.rotulo, '', (Date.now() - a.ts) / 1000); return; }

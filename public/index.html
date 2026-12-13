@@ -28,10 +28,10 @@ button[aria-pressed=true]{background:#2346d91f;border-color:var(--acc)}
 #top h1{font-size:18px;margin:0 8px 0 6px;flex:1 1 auto;white-space:nowrap}
 #live{display:inline-flex;align-items:center;gap:8px;color:var(--mute);font-size:14px}
 #live i{width:10px;height:10px;border-radius:50%;background:#9aa8ba}#live.on i{background:#22a06b}
-#people{position:fixed;top:72px;right:10px;width:220px;padding:10px 14px;font-size:15px}
+#people{position:fixed;top:var(--topH,76px);right:10px;width:220px;padding:10px 14px;font-size:15px}
 #people ul{margin:4px 0 0;padding:0;list-style:none}#people li{display:flex;gap:8px;align-items:center;padding:3px 0}
 #people b{width:12px;height:12px;border-radius:3px;flex:none}
-#lobby{position:fixed;left:10px;top:76px;width:min(380px,calc(100% - 20px));max-height:calc(100% - 90px);overflow:auto;padding:18px}
+#lobby{position:fixed;left:10px;top:var(--topH,76px);width:min(380px,calc(100% - 20px));max-height:calc(100% - var(--topH,76px) - 14px);overflow:auto;padding:18px}
 #lobby h2{font-size:28px;line-height:1.1;margin:0 0 6px}#lobby p{margin:0 0 14px;color:var(--mute)}
 .lab{font-size:14px;font-weight:700;margin:14px 0 6px}
 .row{display:flex;flex-wrap:wrap;gap:8px}
@@ -52,7 +52,7 @@ input[type=text],textarea{width:100%;font-size:16px;padding:10px 12px;border-rad
 #pad{position:fixed;right:14px;bottom:96px;display:none;grid-template-columns:repeat(3,52px);gap:6px}
 #pad button{height:52px;padding:0;font-size:20px}
 @media (pointer:coarse){#pad{display:grid}}
-#hint{position:fixed;left:50%;top:76px;transform:translateX(-50%);padding:8px 14px;font-size:15px;max-width:calc(100% - 20px);text-align:center}
+#hint{position:fixed;left:50%;top:var(--topH,76px);transform:translateX(-50%);padding:8px 14px;font-size:15px;max-width:calc(100% - 20px);text-align:center}
 #viewer{position:fixed;inset:0;background:#0b1220a6;display:grid;place-items:center;padding:16px}
 #codeBox[hidden],#regChip[hidden],#pessoaBox[hidden],#roboBox[hidden],#viewer[hidden],#lobby[hidden],#people[hidden],#hint[hidden],#vEdit[hidden]{display:none}
 #viewer .card{width:min(860px,100%);max-height:100%;overflow:auto;padding:22px}
@@ -72,15 +72,15 @@ input[type=text],textarea{width:100%;font-size:16px;padding:10px 12px;border-rad
 #toast:empty{display:none}
 @media(max-width:600px){#top h1{font-size:16px}#people{top:auto;bottom:150px}#emotes button{padding:0 10px}#log{bottom:150px}}
 body.lobby #bottom,body.lobby #log,body.lobby #pad{display:none!important}
-#banner{position:fixed;left:50%;top:76px;transform:translateX(-50%);width:min(640px,calc(100% - 20px));padding:14px 18px;font-size:20px;font-weight:700;text-align:center;border-left:8px solid var(--hi);z-index:5}
+#banner{position:fixed;left:50%;top:var(--topH,76px);transform:translateX(-50%);width:min(640px,calc(100% - 20px));padding:14px 18px;font-size:20px;font-weight:700;text-align:center;border-left:8px solid var(--hi);z-index:5}
 #banner[hidden],#rotina[hidden],#ajudas[hidden],#dock[hidden],#caa[hidden],#alvoChip[hidden],#quadro[hidden],#builder[hidden]{display:none}
-#rotina{position:fixed;left:10px;top:76px;width:230px;padding:10px 12px;font-size:15px}
+#rotina{position:fixed;left:10px;top:var(--topH,76px);width:230px;padding:10px 12px;font-size:15px}
 #rotina ol{margin:4px 0 0;padding:0 0 0 22px}#rotina li{padding:3px 4px;border-radius:6px;color:var(--mute)}#rotina li.agora{color:var(--ink);font-weight:700;background:#f2b63240}#rotina li.feito{text-decoration:line-through}
-#ajudas{position:fixed;left:10px;top:76px;width:310px;padding:10px 12px;border:3px solid #d99a0b;z-index:4}
+#ajudas{position:fixed;left:10px;top:var(--topH,76px);width:310px;padding:10px 12px;border:3px solid #d99a0b;z-index:4}
 #ajudas li{display:flex;gap:6px;align-items:center;justify-content:space-between;padding:4px 0;border-bottom:1px solid var(--line)}#ajudas ul{list-style:none;margin:4px 0 0;padding:0}
 #ajudas button{min-height:36px;padding:0 10px;font-size:14px}
 body.temAjuda #rotina{top:auto;bottom:150px}
-#dock{position:fixed;right:10px;top:72px;width:min(340px,calc(100% - 20px));max-height:calc(100% - 170px);overflow:auto;padding:14px;z-index:4}
+#dock{position:fixed;right:10px;top:var(--topH,76px);width:min(340px,calc(100% - 20px));max-height:calc(100% - var(--topH,76px) - 100px);overflow:auto;padding:14px;z-index:4}
 #dock h3{font-size:16px;margin:14px 0 6px}#dock h3:first-child{margin-top:0}#dock textarea{min-height:90px;font-size:15px}
 #dock select{min-height:40px;border-radius:9px;border:1px solid var(--line);padding:0 8px;background:var(--card)}
 #dock .row button{min-height:38px;font-size:15px;padding:0 10px}
@@ -142,6 +142,10 @@ body.temAjuda #rotina{top:auto;bottom:150px}
     <label class="lab" for="qCardsIn" style="display:block">Cartões (um por linha, até 16)</label><textarea id="qCardsIn"></textarea>
     <div class="row" style="margin-top:6px"><button id="qSalvar">Publicar atividade</button></div></details>
   <div class="row" style="margin-top:6px"><button id="qLimpar">Recolher todos os cartões</button></div>
+  <h3>Grupos de conversa</h3>
+  <p class="small" style="margin:0 0 6px">Quem está num grupo só lê o chat do próprio grupo. Você lê todos. Cartões, reações e gestos continuam visíveis para a turma.</p>
+  <div class="row"><button id="gSort2">Sortear duplas</button><button id="gSort3">Grupos de 3</button><button id="gSort4">Grupos de 4</button><button id="gLimpar">Desfazer grupos</button></div>
+  <ul id="gLista" style="list-style:none;margin:8px 0 0;padding:0"></ul>
   <h3 id="invH">Presença</h3>
   <div class="row"><button id="invBtn" aria-pressed="false">Ficar invisível</button></div>
   <p class="small" style="margin:4px 0 0">Invisível, você vê a sala e os alunos não veem seu avatar. Útil para observar sem interferir.</p>
@@ -370,18 +374,19 @@ function setMedia(p){const d=p.data,key=d.media?d.kind+':'+d.media:'';
 document.fonts&&document.fonts.ready.then(()=>PANELS.forEach(drawPanel));
 
 /* ---------- avatars ---------- */
-function labelSprite(text,bg,fg='#fff',big){const c=document.createElement('canvas');c.width=512;c.height=big?160:96;const g=c.getContext('2d');
-  g.font=`700 ${big?54:44}px "Atkinson Hyperlegible", sans-serif`;const lines=big?wrap(g,text,460).slice(0,2):[text];const tw=Math.min(500,Math.max(...lines.map(l=>g.measureText(l).width))+44);
+function labelSprite(text,bg,fg='#fff',big){const c=document.createElement('canvas');c.width=512;let g=c.getContext('2d');
+  g.font=`700 ${big?54:44}px "Atkinson Hyperlegible", sans-serif`;let lines=big?wrap(g,text,460):[text];if(lines.length>3){lines=lines.slice(0,3);lines[2]=lines[2].replace(/\s*\S*$/,'')+'…'}
+  c.height=big?44+58*lines.length:96;g=c.getContext('2d');g.font=`700 ${big?54:44}px "Atkinson Hyperlegible", sans-serif`;const tw=Math.min(500,Math.max(...lines.map(l=>g.measureText(l).width))+44);
   g.fillStyle=bg;const x=(512-tw)/2;g.beginPath();g.moveTo(x+24,4);g.arcTo(x+tw,4,x+tw,c.height-4,24);g.arcTo(x+tw,c.height-4,x,c.height-4,24);g.arcTo(x,c.height-4,x,4,24);g.arcTo(x,4,x+tw,4,24);g.fill();
   g.fillStyle=fg;g.textAlign='center';g.textBaseline='middle';lines.forEach((l,i)=>g.fillText(l,256,c.height/2+(i-(lines.length-1)/2)*58));
-  const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;const s=new THREE.Sprite(new THREE.SpriteMaterial({map:t,depthTest:false,transparent:true}));s.scale.set(big?2.2:1.5,big?0.69:0.28,1);s.renderOrder=10;return s}
+  const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;const s=new THREE.Sprite(new THREE.SpriteMaterial({map:t,depthTest:false,transparent:true}));s.scale.set(big?2.2:1.5,big?2.2*c.height/512:0.28,1);s.renderOrder=10;return s}
 function showLoad(){const u=(pendingAv||myAv).userData;$('#loadMsg').textContent=u.ready?(u.err?'Não foi possível carregar este personagem; você aparece como silhueta.':''):'Carregando personagem… '+Math.round(A.progresso(cfg)*100)+'%'}
 function makeAvatar(c,isMe){const g=new THREE.Group();
   const ph=new THREE.Group(),pm=new THREE.MeshLambertMaterial({color:c.s,transparent:true,opacity:0.5});const b1=new THREE.Mesh(new THREE.CylinderGeometry(0.22,0.26,1.3,16),pm);b1.position.y=0.65;const b2=new THREE.Mesh(new THREE.SphereGeometry(0.2,16,12),pm);b2.position.y=1.55;ph.add(b1,b2);g.add(ph);
   const sh=new THREE.Mesh(new THREE.CircleGeometry(0.42,24),new THREE.MeshBasicMaterial({color:'#000',transparent:true,opacity:0.18}));sh.rotation.x=-Math.PI/2;sh.position.y=0.012;g.add(sh);
-  const label=labelSprite(isMe?(c.n?c.n+' (você)':'Você'):(c.n||'Colega'),isMe?'#2346d9':'#16202e');label.position.y=2.08;g.add(label);
+  const label=labelSprite(isMe?(c.n?c.n+' (você)':'Você'):(c.n||'Colega'),isMe?'#2346d9':'#16202e');label.position.y=2.08;g.add(label);g.userData0={label,isMe,c};
   const hit=new THREE.Mesh(new THREE.CylinderGeometry(0.45,0.45,1.9,10),new THREE.MeshBasicMaterial({visible:false}));hit.position.y=0.95;g.add(hit);
-  g.userData={ph,hit,bubble:null,bubbleUntil:0,ready:false,av:null,mats:[],fade:1};
+  g.userData={ph,hit,label:g.userData0.label,isMe,nome:c.n,bubble:null,bubbleUntil:0,ready:false,av:null,mats:[],fade:1};
   g.userData.done=buildModel(g,c);return g}
 async function buildModel(g,c){const u=g.userData;
   try{const r=await A.montar(c);if(u.dead)return;u.av=r;u.mats=r.mats;g.remove(u.ph);g.add(r.model);u.ready=true;if(g.userData.sentaH!=null)A.sentar(r,g.userData.sentaH)}
@@ -389,18 +394,21 @@ async function buildModel(g,c){const u=g.userData;
 function dropAvatar(av){const u=av.userData;u.dead=true;scene.remove(av);for(const m of u.mats)m.dispose()}
 function playEmote(av,k){const u=av.userData;if(u.av)A.gesto(u.av,k)}
 function stepAvatar(av,moving,dt,now){const u=av.userData;if(u.av)A.passo(u.av,moving,dt,now,calm)}
+/* plaquinha do nome com o grupo de conversa, quando houver */
+function setRotulo(av,grupo){const u=av.userData;const k=grupo||0;if(u.gLab===k)return;u.gLab=k;const base=u.isMe?(u.nome?u.nome+' (você)':'Você'):(u.nome||'Colega');
+  const s=labelSprite(base+(k?' · Grupo '+k:''),u.isMe?'#2346d9':'#16202e');s.position.copy(u.label.position);av.remove(u.label);u.label.material.map.dispose();av.add(s);u.label=s}
 function setFade(av,f){const u=av.userData;if(u.fade===f)return;u.fade=f;for(const m of u.mats){m.transparent=f<1;m.opacity=f;m.depthWrite=f===1}}
 function cardSprite(card){const c=document.createElement('canvas');c.width=512;c.height=200;const g=c.getContext('2d');
   g.fillStyle='#ffffff';g.strokeStyle=card.cor;g.lineWidth=12;g.beginPath();g.roundRect?g.roundRect(8,8,496,184,30):g.rect(8,8,496,184);g.fill();g.stroke();
   const im=Cartoes.imagem(card.k);try{if(im.complete)g.drawImage(im,24,28,144,144)}catch(e){}
   g.fillStyle='#16202e';g.font='700 46px "Atkinson Hyperlegible", sans-serif';g.textBaseline='middle';const ls=wrap(g,card.t,310).slice(0,2);ls.forEach((l,i)=>g.fillText(l,186,100+(i-(ls.length-1)/2)*54));
   const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;const s=new THREE.Sprite(new THREE.SpriteMaterial({map:t,depthTest:false,transparent:true}));s.scale.set(1.9,0.74,1);s.renderOrder=10;return s}
-function showBubble(av,text,color,card){const u=av.userData;if(u.bubble){av.remove(u.bubble);u.bubble.material.map.dispose()}const b=card?cardSprite(card):labelSprite(text,color,'#fff',true);b.position.y=2.6;av.add(b);u.bubble=b;u.bubbleUntil=performance.now()+7000}
+function showBubble(av,text,color,card){const u=av.userData;if(u.bubble){av.remove(u.bubble);u.bubble.material.map.dispose()}const b=card?cardSprite(card):labelSprite(text,color,'#fff',true);b.position.y=2.3+b.scale.y/2;av.add(b);u.bubble=b;u.bubbleUntil=performance.now()+7000}
 {const s=labelSprite('Cantinho calmo','#5f9e7c');s.material.depthTest=true;s.position.set(CALMO.x,2.4,CALMO.z);scene.add(s)}
 let pendingAv=null,myAv=makeAvatar(cfg,true);scene.add(myAv);myAv.userData.done.then(showLoad);
 /* troca o próprio avatar sem piscar: o novo só aparece quando terminar de carregar */
 function rebuildMe(){if(pendingAv)dropAvatar(pendingAv);const n=makeAvatar(cfg,true);n.visible=false;scene.add(n);pendingAv=n;showLoad();
-  n.userData.done.then(()=>{if(pendingAv!==n)return;pendingAv=null;const old=myAv;myAv=n;n.visible=true;if(me.st&&n.userData.av)A.sentar(n.userData.av,me.st.h);n.position.copy(old.position);n.rotation.y=old.rotation.y;if(old.userData.bubble){const b=old.userData.bubble;old.remove(b);n.add(b);n.userData.bubble=b;n.userData.bubbleUntil=old.userData.bubbleUntil;old.userData.bubble=null}dropAvatar(old);showLoad()})}
+  n.userData.done.then(()=>{if(pendingAv!==n)return;pendingAv=null;const old=myAv;myAv=n;n.visible=true;setRotulo(n,meuGrupo);if(me.st&&n.userData.av)A.sentar(n.userData.av,me.st.h);n.position.copy(old.position);n.rotation.y=old.rotation.y;if(old.userData.bubble){const b=old.userData.bubble;old.remove(b);n.add(b);n.userData.bubble=b;n.userData.bubbleUntil=old.userData.bubbleUntil;old.userData.bubble=null}dropAvatar(old);showLoad()})}
 
 /* ---------- lobby ---------- */
 function setCfg(k,v){cfg[k]=v;cfg=cleanCfg(cfg);LS.set('sala.avatar',cfg);rebuildMe();renderLobby()}
@@ -497,6 +505,8 @@ function levantar(){if(!me.st)return;me.st=null;if(myAv.userData.av)A.sentar(myA
 $('#pularBtn').onclick=e=>{pular();e.currentTarget.blur()};$('#sentarBtn').onclick=e=>{sentar();e.currentTarget.blur()};$('#acenarBtn').onclick=e=>{acenar();e.currentTarget.blur()};
 addEventListener('keydown',e=>{if(e.repeat||e.target.closest('input,textarea,button,select')||!$('#viewer').hidden||!$('#quadro').hidden||inLobby)return;if(e.code==='Space'){e.preventDefault();pular()}else if(e.key.toLowerCase()==='c')sentar()});
 /* o painel de cartões fica sempre acima da barra de baixo, que pode ocupar duas linhas em telas menores */
+/* a barra do topo pode ocupar duas linhas (mais botões para a professora): os cartões flutuantes começam logo abaixo dela */
+function posTopo(){document.documentElement.style.setProperty('--topH',($('#top').offsetHeight+18)+'px')}addEventListener('resize',posTopo);new ResizeObserver(posTopo).observe($('#top'));posTopo();
 function posCaa(){$('#caa').style.bottom=($('#bottom').offsetHeight+18)+'px'}addEventListener('resize',posCaa);
 function toggleCaa(abrir){$('#caa').hidden=!abrir;$('#caaBtn').setAttribute('aria-expanded',abrir);if(abrir){posCaa();renderCaa()}}
 $('#caaBtn').onclick=()=>toggleCaa($('#caa').hidden);$('#caaX').onclick=()=>toggleCaa(false);
@@ -544,10 +554,10 @@ function sendPresence(force){if(!ws||ws.readyState!==1||inLobby||invisivel)retur
 function upsertPeer(p){if(p.isMe&&p.sameTab)return;const a=p.presence&&p.presence.av;if(!a||typeof a!=='object'){removePeer(p.peer);return}
   const c=cleanCfg(a),key=c.n+'|'+A.chave(c);let e=peers.get(p.peer);
   if(!e||e.key!==key){const tinhaAlvo=alvo===p.peer;if(e){if(tinhaAlvo)setAlvo(null);dropAvatar(e.g)}const g=makeAvatar(c,false);if(e){g.position.copy(e.g.position);g.rotation.y=e.g.rotation.y}scene.add(g);e=Object.assign(e||{sayTs:0,emoTs:0,cardTs:0,first:true},{g,key,c});peers.set(p.peer,e);if(tinhaAlvo)setAlvo(p.peer)}
-  e.lugar=Math.max(0,Math.min(12,Math.floor(+p.lugar||0)));
+  e.lugar=Math.max(0,Math.min(12,Math.floor(+p.lugar||0)));if(p.grupo!=null){e.grupo=Math.max(0,Math.min(8,Math.floor(+p.grupo)||0))}e.adulto=!!p.adulto;setRotulo(e.g,e.grupo);
   e.tx=num(a.x,-W/2,W/2);e.tz=num(a.z,-D/2,D/2);e.tr=num(a.r,-1e4,1e4);if(e.first){e.g.position.set(e.tx,0,e.tz);e.g.rotation.y=e.tr;e.first=false}
   const fresh=ts=>typeof ts==='number'&&Math.abs(Date.now()-ts)<9000;
-  if(a.say&&typeof a.say==='object'&&a.say.ts!==e.sayTs){e.sayTs=a.say.ts;const t=String(a.say.t||'').slice(0,120);if(t&&fresh(a.say.ts)){showBubble(e.g,t,'#16202e');addLog(c.n||'Colega',t+praMim(a.say))}}
+  if(a.say&&typeof a.say==='object'&&a.say.ts!==e.sayTs){e.sayTs=a.say.ts;const t=String(a.say.t||'').slice(0,120);if(t&&fresh(a.say.ts)){showBubble(e.g,t,'#16202e');addLog((canEdit&&e.grupo?'[Grupo '+e.grupo+'] ':'')+(c.n||'Colega'),t+praMim(a.say))}}
   if(a.emo&&typeof a.emo==='object'&&a.emo.ts!==e.emoTs){e.emoTs=a.emo.ts;const em=EMOTES.find(x=>x.k===a.emo.k);if(em&&fresh(a.emo.ts)){showBubble(e.g,em.t,em.c);playEmote(e.g,em.k);addLog(c.n||'Colega',em.t+praMim(a.emo))}}
   if(a.card&&typeof a.card==='object'&&a.card.ts!==e.cardTs){e.cardTs=a.card.ts;const cd=Cartoes.acha(a.card.k);if(cd&&fresh(a.card.ts)){showBubble(e.g,cd.t,cd.cor,cd);if(GESTO_CARTAO[cd.k])playEmote(e.g,GESTO_CARTAO[cd.k]);addLog(c.n||'Colega',cd.t+praMim(a.card))}}
   if(a.ges&&typeof a.ges==='object'&&a.ges.ts!==e.gesTs){e.gesTs=a.ges.ts;if(fresh(a.ges.ts)&&(a.ges.k==='pular'||a.ges.k==='acenar')){playEmote(e.g,a.ges.k);if(a.ges.k==='acenar'&&a.ges.to===myId)addLog(c.n||'Colega','acenou para você')}}
@@ -558,7 +568,7 @@ function atualizarPlacas(){const nomes=new Array(12).fill('');if(lugar&&!inLobby
 function removePeer(id){const e=peers.get(id);if(e){if(alvo===id)setAlvo(null);dropAvatar(e.g);peers.delete(id);atualizarPlacas()}}
 function renderPeople(){const ul=$('#peopleList');ul.innerHTML='';
   const row=(color,text)=>{const li=document.createElement('li');li.innerHTML='<b></b><span></span>';li.querySelector('b').style.background=color;li.querySelector('span').textContent=text;ul.appendChild(li)};
-  row(cfg.s,(cfg.n||'Você')+' (você)');for(const e of peers.values())row(e.c.s,e.c.n||'Colega');
+  row(cfg.s,(cfg.n||'Você')+' (você)'+(meuGrupo?' · Grupo '+meuGrupo:''));for(const e of peers.values())row(e.c.s,(e.c.n||'Colega')+(e.grupo?' · Grupo '+e.grupo:''));if(!$('#dock').hidden)renderGrupos();
   if(ws&&ws.readyState===1)$('#liveTxt').textContent=`Ao vivo · ${ul.children.length} na sala`}
 function setLive(ok,txt){$('#live').classList.toggle('on',ok);if(txt)$('#liveTxt').textContent=txt}
 $('#liveBtn').onclick=()=>{const h=$('#people').hidden;$('#people').hidden=!h;$('#liveBtn').setAttribute('aria-expanded',h)};
@@ -567,15 +577,16 @@ function conectar(){if(ws&&ws.readyState<2)return;wantConn=true;setLive(false,'C
   ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/ws'+(canEdit?'':'?token='+encodeURIComponent(token||'')));
   ws.onopen=()=>{retry=0};
   ws.onmessage=ev=>{let m;try{m=JSON.parse(ev.data)}catch(e){return}
-    if(m.t==='oi'){setLive(true);for(const id of [...peers.keys()])removePeer(id);for(const p of m.pessoas||[])upsertPeer({peer:p.id,presence:{av:p.av},lugar:p.lugar});
+    if(m.t==='oi'){setLive(true);for(const id of [...peers.keys()])removePeer(id);for(const p of m.pessoas||[])upsertPeer({peer:p.id,presence:{av:p.av},lugar:p.lugar,grupo:p.grupo,adulto:p.adulto});
       for(const p of PANELS)applyPanel(p.id,(m.paineis||{})[p.id]||null);setReg(m.registro,m.chat);lastKey='';myId=m.id;sendPresence(true);renderPeople();
-      setRotina(m.rotina);setQuadro(m.quadro);setAtencao(!!m.atencao,true);setAjudas(m.ajudas||[])}
-    else if(m.t==='p'){upsertPeer({peer:m.id,presence:{av:m.av},lugar:m.lugar});renderPeople()}
+      setGrupos(m.grupos||{},m.meuGrupo||0);setRotina(m.rotina);setQuadro(m.quadro);setAtencao(!!m.atencao,true);setAjudas(m.ajudas||[])}
+    else if(m.t==='p'){upsertPeer({peer:m.id,presence:{av:m.av},lugar:m.lugar,grupo:m.grupo,adulto:m.adulto});renderPeople()}
     else if(m.t==='ajudas')setAjudas(m.lista||[]);
     else if(m.t==='chamar')chamar(m.destino,m.em);
     else if(m.t==='atencao')setAtencao(!!m.ativo);
     else if(m.t==='aviso')mostrarBanner(m.texto,9000);
     else if(m.t==='rotina')setRotina(m.rotina);
+    else if(m.t==='grupos')setGrupos(m.lista||{});
     else if(m.t==='quadro')setQuadro(m.quadro);
     else if(m.t==='saiu'){removePeer(m.id);renderPeople()}
     else if(m.t==='painel')applyPanel(m.id,m.dados);
@@ -631,7 +642,7 @@ $('#qFechar').onclick=()=>{$('#quadro').hidden=true;qSel=null};
 $('#quadro').addEventListener('click',e=>{if(e.target.id==='quadro'){$('#quadro').hidden=true;qSel=null}});
 addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#quadro').hidden){$('#quadro').hidden=true;qSel=null}});
 /* painel de ferramentas (professora e pesquisador) */
-$('#dockBtn').onclick=()=>{const h=$('#dock').hidden;$('#dock').hidden=!h;$('#dockBtn').setAttribute('aria-expanded',h);$('#people').hidden=true};
+$('#dockBtn').onclick=()=>{const h=$('#dock').hidden;$('#dock').hidden=!h;if(h)renderGrupos();$('#dockBtn').setAttribute('aria-expanded',h);$('#people').hidden=true};
 $('#chamarBtn').onclick=()=>enviar({t:'chamar',destino:$('#chamarDest').value});
 $('#atencaoBtn').onclick=()=>enviar({t:'atencao',ativo:!atencao});
 ['Em 2 minutos vamos mudar de atividade.','Vamos para a roda de conversa.','Hora da pausa.','Estamos terminando a aula.','Muito bem, turma!'].forEach(t=>{const b=document.createElement('button');b.type='button';b.textContent=t;b.style.fontSize='14px';b.onclick=()=>enviar({t:'aviso',texto:t});$('#avisosProntos').appendChild(b)});
@@ -645,6 +656,21 @@ let invisivel=false;
 $('#invBtn').onclick=()=>{invisivel=!invisivel;$('#invBtn').setAttribute('aria-pressed',invisivel);$('#invBtn').textContent=invisivel?'Voltar a aparecer':'Ficar invisível';
   if(invisivel){enviar({t:'sumir'});toast('Você está invisível para os alunos.')}else{lastKey='';sendPresence(true);toast('Os alunos voltaram a ver você.')}atualizarPlacas()};
 $('#calmoBtn').onclick=()=>{if(inLobby)return;levantar();me.x=CALMO.x+(Math.random()-0.5)*1.2;me.z=CALMO.z+(Math.random()-0.5)*1.2;me.r=Math.PI*0.75;sendPresence(true);toast('Você está no cantinho calmo. Fique o tempo que precisar.')};
+
+/* grupos de conversa */
+let meuGrupo=0;
+function setGrupos(lista,meu){if(meu!=null)meuGrupo=meu;else if(myId&&lista[myId]!=null)meuGrupo=+lista[myId]||0;
+  for(const [id,e] of peers)if(lista[id]!=null){e.grupo=+lista[id]||0;setRotulo(e.g,e.grupo)}
+  setRotulo(myAv,meuGrupo);$('#chatIn').placeholder=meuGrupo?'Escreva para o Grupo '+meuGrupo:'Escreva para a turma';renderPeople();if(!$('#dock').hidden)renderGrupos()}
+/* só refaz a lista quando muda quem está na sala, o nome ou o grupo: assim a caixa de seleção não fecha sozinha */
+let gAss='';
+function renderGrupos(){const al=[...peers].filter(([id,e])=>!e.adulto);const ass=al.map(([id,e])=>id+':'+(e.c.n||'')+':'+(e.grupo||0)).join('|');if(ass===gAss)return;gAss=ass;const ul=$('#gLista');ul.innerHTML='';
+  if(!al.length){ul.innerHTML='<li class="small">Nenhum aluno na sala agora.</li>';return}
+  for(const [id,e] of al){const li=document.createElement('li');li.style.cssText='display:flex;justify-content:space-between;align-items:center;gap:8px;padding:3px 0';const sp=document.createElement('span');sp.textContent=e.c.n||'Colega';
+    const se=document.createElement('select');se.setAttribute('aria-label','Grupo de '+(e.c.n||'colega'));se.innerHTML='<option value="0">Sem grupo</option>'+[1,2,3,4,5,6,7,8].map(n=>`<option value="${n}">Grupo ${n}</option>`).join('');se.value=String(e.grupo||0);
+    se.onchange=()=>enviar({t:'grupo-def',id,g:+se.value});li.append(sp,se);ul.appendChild(li)}}
+$('#gSort2').onclick=()=>enviar({t:'grupos-sortear',tamanho:2});$('#gSort3').onclick=()=>enviar({t:'grupos-sortear',tamanho:3});$('#gSort4').onclick=()=>enviar({t:'grupos-sortear',tamanho:4});
+$('#gLimpar').onclick=()=>enviar({t:'grupos-limpar'});
 
 /* ---------- VR ---------- */
 if(navigator.xr&&navigator.xr.isSessionSupported)navigator.xr.isSessionSupported('immersive-vr').then(ok=>{$('#vrBtn').hidden=!ok}).catch(()=>{});
