@@ -1,6 +1,6 @@
 # Sala Imersiva
 
-Sala de aula em 3D no navegador: os alunos montam um avatar (pessoa com roupa, cabelo e acessórios trocáveis, ou robô) e se veem andando em tempo real, conversam por chat e reações, e o professor edita oito painéis com texto, imagem, vídeo e slides em PDF. Funciona no computador, no celular e no navegador do Meta Quest.
+Sala de aula em 3D no navegador: os alunos montam um avatar (pessoa com roupa, cabelo e acessórios trocáveis, ou robô) e se veem andando em tempo real, conversam por chat e reações, e o professor edita oito painéis com texto, imagem, vídeo e slides em PDF. Há cartões de comunicação alternativa, cantinho calmo, rotina visual, quadro de atividade em grupo e registro das interações para pesquisa. Funciona no computador, no celular e no navegador do Meta Quest.
 
 Desenvolvida com auxílio de IA (Claude, da Anthropic) para pesquisa de doutorado sobre mediação docente em ambientes de realidade virtual imersiva com estudantes com TEA.
 
@@ -39,7 +39,10 @@ curl -fsSL https://raw.githubusercontent.com/Daniel101185/sala-imersiva/main/ins
 2. Gere os códigos dos alunos. Guarde fora do servidor a lista que liga cada rótulo (T1-01, T1-02…) ao nome do aluno.
 3. Clique em **Abrir a sala**.
 4. Entregue a cada aluno o endereço `https://sala.seudominio.com.br` e o código dele.
-5. Para editar os painéis, clique em **Entrar na sala como professor** e depois num painel. Para usar slides, salve a apresentação como PDF e envie no painel; com a tela ampliada aberta, passe os slides pelos botões ou pelas setas do teclado, e todos veem a mesma página.
+5. No primeiro acesso, o aluno digita o código, monta o avatar e entra. A sala guarda o visual junto com o código: nas próximas vezes, em qualquer computador, o mesmo avatar volta. O nome que aparece sobre o avatar fica só no navegador, nunca no servidor. Cada código tem uma carteira fixa (T1-01 senta na carteira 1, T1-02 na 2, até 12).
+6. Dentro da sala, a professora e o pesquisador têm o botão **Ferramentas**: chamar a turma para a roda, para as carteiras, para o cantinho calmo ou para um painel; pedir um momento de atenção (os alunos param de andar); mandar avisos; avançar a rotina da aula; montar a atividade do quadro; ficar invisível para observar. Os pedidos de ajuda aparecem num quadro amarelo até serem marcados como atendidos.
+7. Os alunos têm os **Cartões** de comunicação alternativa (como estou, pedidos, respostas, conversa), o **Cantinho calmo** e o **Quadro** da atividade. Clicando no avatar de um colega, o aluno passa a falar com ele.
+8. Para editar os painéis, clique em **Entrar na sala como professor** e depois num painel. Para usar slides, salve a apresentação como PDF e envie no painel; com a tela ampliada aberta, passe os slides pelos botões ou pelas setas do teclado, e todos veem a mesma página.
 
 ## Manutenção
 
@@ -74,7 +77,9 @@ Trocar a senha do professor: edite a linha `SENHA_PROFESSOR` do arquivo `/opt/sa
 ## Dados e privacidade
 
 - O servidor guarda apenas rótulos e códigos de acesso, nunca nomes, e-mails ou fotos de alunos.
-- O registro de pesquisa só funciona quando o professor liga e mostra um aviso na tela dos alunos. Grava entradas, saídas e reações com data e hora. O chat não é gravado.
+- O servidor guarda a aparência do avatar de cada código (roupa, cores, acessórios), sem nome.
+- O registro de pesquisa só funciona quando o professor liga e mostra um aviso na tela dos alunos. Grava, pelo rótulo de cada código: entradas e saídas; reações, cartões e mensagens, com a pessoa a quem se dirigiram e se iniciaram ou responderam uma troca (resposta é um ato dirigido a alguém que tinha se dirigido a quem responde nos 30 segundos anteriores); episódios de proximidade (até 2 m por pelo menos 3 s), com duração e quem se aproximou; pedidos de ajuda e tempo até o atendimento; comandos da professora; posição de cada participante a cada 10 s. O texto do chat não é gravado.
+- No painel do professor há três planilhas: registro de eventos, resumo das interações por par e posições.
 - Tudo fica no servidor contratado por você (`/opt/sala-imersiva/dados`).
 
 ## Créditos e licenças
@@ -82,5 +87,6 @@ Trocar a senha do professor: edite a linha `SENHA_PROFESSOR` do arquivo `/opt/sa
 - Código: licença MIT.
 - three.js (MIT).
 - Personagens: pacotes Ultimate Modular Men, Ultimate Modular Women e Animated Mech, de Quaternius, e RobotExpressive, de Tomás Laulhé (Quaternius), todos CC0 (domínio público). Detalhes em `public/models/LICENCAS.md`.
+- Desenhos dos cartões de comunicação: próprios do projeto (public/js/cartoes.js), licença MIT.
 - Fonte Atkinson Hyperlegible (Braille Institute, licença OFL).
 - pdf.js 3.11.174 (Mozilla, licença Apache 2.0), para mostrar slides em PDF.

@@ -16,6 +16,10 @@ Sala de aula em 3D no navegador (three.js r128) com avatares animados, presença
 - `public/js/avatares.js`: catálogo e montagem dos avatares. Pessoas juntam cabeça, parte de cima, parte de baixo e calçado de roupas diferentes do mesmo pacote (Quaternius, CC0) sobre um esqueleto só; cores de pele, cabelo e roupa; acessórios em geometria simples presos aos ossos. Os modelos de pessoa vêm sem animação: andar e gestos são calculados no código. Robôs (Animated Mech Pack e RobotExpressive, CC0) usam as animações próprias.
 - Modelos ficam no repositório, em `public/models/pessoas` e `public/models/robos` (licenças em `public/models/LICENCAS.md`). `scripts/baixar-modelos.sh` só apaga os antigos do Mixamo.
 - Na presença, o campo do robô é `rb` (o `r` é a rotação).
+- `public/js/cartoes.js`: cartões de comunicação alternativa (28, em 4 grupos), desenhos SVG próprios.
+- Professor entra com a mesma senha escolhendo o papel (professora regente ou pesquisador); o rótulo no registro é PROFESSORA ou PESQUISADOR. Ferramentas na sala: chamar a turma, momento de atenção, avisos, rotina, quadro, invisível, fila de pedidos de ajuda.
+- Registro de pesquisa (tabela `eventos` com colunas alvo, papel, duracao; tabela `posicoes`): atos (reação, cartão, mensagem sem texto) com alvo escolhido ou o mais próximo até 3 m, papel iniciativa/resposta (janela de 30 s); proximidade ≤2 m por ≥3 s com quem se aproximou (quem mais andou nos 2 s anteriores); pedido_ajuda e ajuda_atendida com espera; posição a cada 10 s. Exporta eventos.csv, interacoes.csv e posicoes.csv (ponto e vírgula, vírgula decimal, horário de Brasília).
+- Avatar guardado por código na coluna alunos.avatar (sem nome); nome só no localStorage. Carteira fixa: número do rótulo, 1 a 12.
 - Especificação completa: https://claude.ai/artifact/PsQgiRzatSEF5narksQ2Ei
 - Protótipo original no Claude: artefato 633ce96c-a944-4e75-84d8-2d30c1da876d
 
@@ -23,7 +27,7 @@ Sala de aula em 3D no navegador (three.js r128) com avatares animados, presença
 
 - Etapa 1 pronta e instalada em 12/12/2026 numa VPS Hostinger KVM 1 (Ubuntu 24.04, Campinas, IP 189.11.176.91), no domínio https://salaimersiva.com.br (Registro.br, registro A na raiz). Contrato da VPS e domínio vencem em dezembro de 2028; a VPS renova sozinha.
 - Etapa 2a pronta: sala 30×20 m, oito painéis (p1–p8), slides em PDF com página sincronizada (POST /api/paineis/:id/pagina).
-- Etapas seguintes: (2b) segundo ambiente de convivência; (3) avatares CC0 personalizáveis: pronta em 13/12/2026; (4) registro de posição para análise de proximidade. Voz foi descartada: os alunos ficam no mesmo laboratório, sem fone nem microfone, e conversam presencialmente; a interação no jogo é por texto e reações.
+- Etapas seguintes: (2b) segundo ambiente de convivência; (3) avatares CC0 personalizáveis: pronta em 13/12/2026; (4) registro de interações e posição: pronto em 13/12/2026, aguardando emenda no CEP. Voz foi descartada: os alunos ficam no mesmo laboratório, sem fone nem microfone, e conversam presencialmente; a interação no jogo é por texto e reações.
 
 ## Regras
 

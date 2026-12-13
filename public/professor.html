@@ -34,17 +34,23 @@ td.code{font-size:20px;font-weight:700;letter-spacing:.06em;white-space:nowrap}
 <main>
 <h1>Painel do professor</h1>
 <p class="mute">Sala Imersiva: abrir a sala, gerar códigos de acesso e baixar o registro da pesquisa.</p>
+<p class="mute" id="quem"></p>
 <p id="msg" role="status"></p>
 
 <section id="login" class="card" hidden>
   <h2>Entrar</h2>
-  <form id="loginForm" class="row"><input id="senha" type="password" autocomplete="current-password" placeholder="Senha do professor" aria-label="Senha do professor" required><button class="pri">Entrar</button></form>
+  <form id="loginForm">
+    <fieldset style="border:0;padding:0;margin:0 0 12px"><legend style="font-weight:700;margin-bottom:6px">Quem está entrando?</legend>
+      <label style="display:block;padding:4px 0"><input type="radio" name="papel" value="professora" checked style="min-height:auto"> Professora regente</label>
+      <label style="display:block;padding:4px 0"><input type="radio" name="papel" value="pesquisador" style="min-height:auto"> Pesquisador</label>
+      <span class="mute">A senha é a mesma. A escolha só separa as duas pessoas no registro da pesquisa.</span></fieldset>
+    <div class="row"><input id="senha" type="password" autocomplete="current-password" placeholder="Senha do professor" aria-label="Senha do professor" required><button class="pri">Entrar</button></div></form>
 </section>
 
 <div id="painel" hidden>
   <section class="card">
     <h2>Sala</h2>
-    <div class="row"><span class="big" id="estadoSala"></span><button id="toggleSala" class="pri"></button><a href="/" style="margin-left:auto">Entrar na sala como professor</a></div>
+    <div class="row"><span class="big" id="estadoSala"></span><button id="toggleSala" class="pri"></button><a href="/" style="margin-left:auto">Entrar na sala</a></div>
     <p class="mute" id="online"></p>
   </section>
 
@@ -58,8 +64,14 @@ td.code{font-size:20px;font-weight:700;letter-spacing:.06em;white-space:nowrap}
 
   <section class="card noprint">
     <h2>Registro para a pesquisa</h2>
-    <p class="mute">Quando ligado, o servidor anota entradas, saídas e reações de cada código, com data e hora. Os alunos veem um aviso na tela enquanto o registro está ativo. O chat não é gravado.</p>
-    <div class="row"><span class="big" id="estadoReg"></span><button id="toggleReg"></button><a id="csv" href="/api/professor/eventos.csv">Baixar CSV</a><button id="apagar" class="bad">Apagar registro</button></div>
+    <p class="mute">Quando ligado, o servidor anota, com data e hora e pelo rótulo de cada código: entradas e saídas; reações, cartões e mensagens, com a pessoa a quem se dirigiram e se iniciaram ou responderam uma troca; os momentos em que duas pessoas ficaram a até 2 metros uma da outra por pelo menos 3 segundos, com a duração e quem se aproximou; os pedidos de ajuda e o tempo até serem atendidos; os comandos da professora; e a posição de cada um a cada 10 segundos. O texto das mensagens do chat não é gravado. Os alunos veem um aviso na tela enquanto o registro está ativo.</p>
+    <div class="row"><span class="big" id="estadoReg"></span><button id="toggleReg"></button><button id="apagar" class="bad">Apagar registro</button></div>
+    <ul style="margin:12px 0 0;padding-left:20px;line-height:2">
+      <li><a id="csv" href="/api/professor/eventos.csv">Registro de eventos</a> <span class="mute">(uma linha por acontecimento)</span></li>
+      <li><a href="/api/professor/interacoes.csv">Resumo das interações por par</a> <span class="mute">(tempo juntos, quem se aproximou, iniciativas e respostas)</span></li>
+      <li><a id="csvPos" href="/api/professor/posicoes.csv">Posições na sala</a> <span class="mute">(a cada 10 segundos)</span></li>
+    </ul>
+    <p class="mute">Os arquivos abrem direto no Excel ou no Google Planilhas.</p>
   </section>
 
   <p class="noprint"><button id="sair">Sair</button></p>
@@ -72,20 +84,20 @@ let estado=null;
 const msg=t=>{$('#msg').textContent=t||''};
 async function api(url,opt={}){const r=await fetch(url,Object.assign({headers:{'Content-Type':'application/json'}},opt));const j=await r.json().catch(()=>({}));if(r.status===401&&url!=='/api/professor/login'){mostrarLogin();throw new Error('')}if(!r.ok)throw new Error(j.erro||'Algo deu errado.');return j}
 function mostrarLogin(){$('#login').hidden=false;$('#painel').hidden=true;$('#senha').focus()}
-async function carregar(){try{estado=await api('/api/professor/estado');$('#login').hidden=true;$('#painel').hidden=false;render()}catch(e){if(e.message)msg(e.message)}}
+async function carregar(){try{const eu=await fetch('/api/eu').then(r=>r.json());$('#quem').textContent=eu.professor?'Você entrou como '+(eu.papel==='pesquisador'?'pesquisador':'professora regente')+'.':'';estado=await api('/api/professor/estado');$('#login').hidden=true;$('#painel').hidden=false;render()}catch(e){if(e.message)msg(e.message)}}
 function render(){
   $('#estadoSala').textContent=estado.aberta?'Aberta':'Fechada';$('#estadoSala').className='big '+(estado.aberta?'on':'off');
   $('#toggleSala').textContent=estado.aberta?'Fechar a sala':'Abrir a sala';
-  const al=estado.online.filter(r=>r!=='PROFESSOR');$('#online').textContent=al.length?'Na sala agora: '+al.join(', '):'Nenhum aluno na sala agora.';
+  const al=estado.online.filter(r=>r!=='PROFESSORA'&&r!=='PESQUISADOR');$('#online').textContent=al.length?'Na sala agora: '+al.join(', '):'Nenhum aluno na sala agora.';
   $('#estadoReg').textContent=estado.registro?'Ligado':'Desligado';$('#estadoReg').className='big '+(estado.registro?'on':'off');
   $('#toggleReg').textContent=estado.registro?'Desligar registro':'Ligar registro';
-  $('#csv').textContent=`Baixar CSV (${estado.eventos} eventos)`;
+  $('#csv').textContent=`Registro de eventos (${estado.eventos})`;$('#csvPos').textContent=`Posições na sala (${estado.posicoes})`;
   const tb=$('#alunos');tb.innerHTML='';$('#vazio').hidden=estado.alunos.length>0;
   for(const a of estado.alunos){const tr=document.createElement('tr');tr.innerHTML='<td></td><td class="code"></td><td class="noprint"><button class="bad">Remover</button></td>';
     tr.cells[0].textContent=a.rotulo;tr.cells[1].textContent=a.codigo;
     tr.querySelector('button').onclick=async()=>{if(!tr.dataset.c){tr.dataset.c=1;tr.querySelector('button').textContent='Confirmar remoção';return}await api('/api/professor/alunos/'+encodeURIComponent(a.rotulo),{method:'DELETE'}).catch(e=>msg(e.message));carregar()};
     tb.appendChild(tr)}}
-$('#loginForm').addEventListener('submit',async e=>{e.preventDefault();msg('');try{await api('/api/professor/login',{method:'POST',body:JSON.stringify({senha:$('#senha').value})});$('#senha').value='';carregar()}catch(err){msg(err.message)}});
+$('#loginForm').addEventListener('submit',async e=>{e.preventDefault();msg('');try{await api('/api/professor/login',{method:'POST',body:JSON.stringify({senha:$('#senha').value,papel:(document.querySelector('input[name=papel]:checked')||{}).value})});$('#senha').value='';carregar()}catch(err){msg(err.message)}});
 $('#toggleSala').onclick=async()=>{await api('/api/professor/sala',{method:'POST',body:JSON.stringify({aberta:!estado.aberta})}).catch(e=>msg(e.message));carregar()};
 $('#toggleReg').onclick=async()=>{await api('/api/professor/registro',{method:'POST',body:JSON.stringify({ativo:!estado.registro})}).catch(e=>msg(e.message));carregar()};
 $('#gerar').addEventListener('submit',async e=>{e.preventDefault();await api('/api/professor/alunos',{method:'POST',body:JSON.stringify({turma:$('#turma').value,quantidade:$('#qtd').value})}).catch(e=>msg(e.message));carregar()});
