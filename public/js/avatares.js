@@ -19,11 +19,11 @@ const PESSOA={
   baixo:[['Casual','Calça'],['Formal','Saia do vestido'],['Suit','Calça social'],['Punk','Calça rasgada'],['Worker','Calça de trabalho'],['Adventurer','Short com meias'],['SciFi','Calça futurista'],['Medieval','Calça preta'],['Witch','Saia roxa']],
   pes:[['Casual','Tênis'],['Formal','Sandália'],['Suit','Sapato'],['Punk','Coturno'],['Adventurer','Bota marrom'],['Soldier','Coturno cinza'],['SciFi','Bota futurista'],['Medieval','Bota medieval'],['Witch','Bota de cano alto']]}};
 const ROBOS=[
- {id:'amarelo',nome:'Robô amarelo',file:'models/robos/RobotExpressive.glb',alt:1.6,tint:/^Main$/,clips:{idle:'Idle',walk:'Walking',sim:'Yes',nao:'No',oi:'Wave',ajuda:'Wave',gostei:'ThumbsUp',pausa:'Sitting'}},
- {id:'antena',nome:'Robô antena',file:'models/robos/George.glb',alt:1.75,clips:{idle:'Idle',walk:'Walk',sim:'Yes',nao:'No',oi:'Hello',ajuda:'Hello',gostei:'Dance',pausa:'Pickup'}},
- {id:'olho',nome:'Robô olhão',file:'models/robos/Leela.glb',alt:1.6,clips:{idle:'Idle',walk:'Walk',sim:'Yes',nao:'No',oi:'Hello',ajuda:'Hello',gostei:'Dance',pausa:'Pickup'}},
- {id:'grandao',nome:'Robô grandão',file:'models/robos/Mike.glb',alt:1.7,clips:{idle:'Idle',walk:'Walk',sim:'Yes',nao:'No',oi:'Hello',ajuda:'Hello',gostei:'Dance',pausa:'Pickup'}},
- {id:'esguio',nome:'Robô esguio',file:'models/robos/Stan.glb',alt:1.8,clips:{idle:'Idle',walk:'Walk',sim:'Yes',nao:'No',oi:'Hello',ajuda:'Hello',gostei:'Dance',pausa:'Pickup'}}];
+ {id:'amarelo',nome:'Robô amarelo',file:'models/robos/RobotExpressive.glb',alt:1.6,tint:/^Main$/,clips:{idle:'Idle',walk:'Walking',sim:'Yes',nao:'No',oi:'Wave',ajuda:'Wave',gostei:'ThumbsUp',pausa:'Sitting',pular:'Jump',acenar:'Wave',sentar:'Sitting'}},
+ {id:'antena',nome:'Robô antena',file:'models/robos/George.glb',alt:1.75,clips:{idle:'Idle',walk:'Walk',sim:'Yes',nao:'No',oi:'Hello',ajuda:'Hello',gostei:'Dance',pausa:'Pickup',pular:'Jump',acenar:'Hello'}},
+ {id:'olho',nome:'Robô olhão',file:'models/robos/Leela.glb',alt:1.6,clips:{idle:'Idle',walk:'Walk',sim:'Yes',nao:'No',oi:'Hello',ajuda:'Hello',gostei:'Dance',pausa:'Pickup',pular:'Jump',acenar:'Hello'}},
+ {id:'grandao',nome:'Robô grandão',file:'models/robos/Mike.glb',alt:1.7,clips:{idle:'Idle',walk:'Walk',sim:'Yes',nao:'No',oi:'Hello',ajuda:'Hello',gostei:'Dance',pausa:'Pickup',pular:'Jump',acenar:'Hello'}},
+ {id:'esguio',nome:'Robô esguio',file:'models/robos/Stan.glb',alt:1.8,clips:{idle:'Idle',walk:'Walk',sim:'Yes',nao:'No',oi:'Hello',ajuda:'Hello',gostei:'Dance',pausa:'Pickup',pular:'Jump',acenar:'Hello'}}];
 const ACESSORIOS=[['oculos','Óculos'],['escuros','Óculos escuros'],['fones','Fones'],['bone','Boné'],['mochila','Mochila']];
 const PELES=['#f6d7bb','#e8b993','#c98f63','#a8714a','#7f5135','#583624'];
 const CABELOS=['#1d1714','#4b3020','#8b5a2b','#d8b46a','#b8452a','#e6e2da','#2f6fde','#e45ca0'];
@@ -82,8 +82,8 @@ async function montarPessoa(c){const P=PESSOA[c.g],url=f=>P.dir+f+'.glb';
   acessorios(o,b,c,mats);
   const hp=new T.Vector3();b.head.getWorldPosition(hp);o.scale.multiplyScalar(1.47/hp.y);
   const rest=new Map();o.traverse(x=>{if(x.isBone)rest.set(x,x.quaternion.clone())});
-  const hipY=b.hips.position.clone();
-  return{model:o,mats,yaw:Math.PI,anim:{tipo:'p',b,rest,hipY,ph:0,mv:0,emo:null,emoT:0,emoAte:0}}}
+  const hipY=b.hips.position.clone();o.updateMatrixWorld(true);const hw=new T.Vector3();b.hips.getWorldPosition(hw);
+  return{model:o,mats,yaw:Math.PI,anim:{tipo:'p',b,rest,hipY,hipH:hw.y,ph:0,mv:0,emo:null,emoT:0,emoAte:0,senta:null,sv:0,puloT:-1e9}}}
 
 /* acessórios em geometria simples, presos ao osso da cabeça ou do peito; medidas na escala original (cabeça em y≈1,59) */
 function acessorios(o,b,c,mats){if(!c.a)return;const set=new Set(c.a.split('+'));const hp=new T.Vector3();b.head.getWorldPosition(hp);const cp=new T.Vector3();b.chest.getWorldPosition(cp);
@@ -120,7 +120,7 @@ async function montarRobo(c){const R=ROBOS.find(r=>r.id===c.rb);const gltf=await
   acts.idle.play();mx.update(0);o.updateMatrixWorld(true);
   const bb=new T.Box3();o.traverse(m=>{if(m.isMesh){m.geometry.computeBoundingBox();bb.union(m.geometry.boundingBox.clone().applyMatrix4(m.matrixWorld))}});
   const h=Math.max(0.01,bb.max.y-Math.min(0,bb.min.y));o.scale.multiplyScalar(R.alt/h);
-  return{model:o,mats,yaw:Math.PI,anim:{tipo:'r',mx,acts,cur:'idle',emote:null,emoteUntil:0}}}
+  return{model:o,mats,yaw:Math.PI,anim:{tipo:'r',mx,acts,cur:'idle',emote:null,emoteUntil:0,senta:null,sv:0,puloT:-1e9}}}
 
 async function montar(c){c=limpar(c);const r=c.t==='r'?await montarRobo(c):await montarPessoa(c);r.model.rotation.y=r.yaw;return r}
 
@@ -129,19 +129,31 @@ const v1=new T.Vector3(),v2=new T.Vector3(),q1=new T.Quaternion(),q2=new T.Quate
 const dir=(x,y,z)=>new T.Vector3(x,y,z).normalize().applyQuaternion(qm);
 function mirar(osso,filho,d){osso.getWorldPosition(v1);filho.getWorldPosition(v2);v2.sub(v1).normalize();q1.setFromUnitVectors(v2,d);osso.getWorldQuaternion(q2);q1.multiply(q2);osso.parent.getWorldQuaternion(q2);osso.quaternion.copy(q2.invert().multiply(q1));osso.updateMatrixWorld(true)}
 function girar(osso,eixo,ang){if(!ang)return;osso.parent.getWorldQuaternion(q2);v1.copy(eixo).applyQuaternion(q2.invert());q1.setFromAxisAngle(v1,ang);osso.quaternion.premultiply(q1);osso.updateMatrixWorld(true)}
-const DUR={oi:2400,sim:2000,nao:2000,ajuda:4500,gostei:2600,pausa:3500};
+const DUR={oi:2600,sim:2000,nao:2000,ajuda:4500,gostei:2600,pausa:3500};
 function gesto(r,k){const a=r.anim,now=performance.now();
   if(a.tipo==='r'){const act=a.acts[k];if(!act)return;if(a.emote&&a.emote!==act)a.emote.fadeOut(0.25);act.reset().setLoop(T.LoopRepeat,Infinity).fadeIn(0.25).play();a.emote=act;a.emoteUntil=now+Math.min(4000,Math.max(1800,act.getClip().duration*1000));if(a.cur)a.acts[a.cur].fadeOut(0.25);a.cur=null;return}
+  if(k==='pular'){a.puloT=now;return}
+  if(k==='acenar')k='oi';
   a.emo=k;a.emoT=now;a.emoAte=now+(DUR[k]||2000)}
+/* sentar: altura do assento em metros (0 = chão); null = de pé */
+function sentar(r,h){const a=r.anim;a.senta=h==null?null:Math.max(0,Math.min(0.6,+h||0));
+  if(a.tipo==='r'&&a.acts.sentar){if(a.senta!=null){if(a.cur)a.acts[a.cur].fadeOut(0.25);a.acts.sentar.reset().setLoop(T.LoopRepeat,Infinity).fadeIn(0.25).play();a.cur='sentar'}}}
 function passo(r,andando,dt,now,calmo){const a=r.anim;
   if(a.tipo==='r'){if(a.emote&&now>a.emoteUntil){a.emote.fadeOut(0.3);a.emote=null}
-    if(!a.emote){const want=andando&&a.acts.walk?'walk':'idle';if(want!==a.cur){if(a.cur)a.acts[a.cur].fadeOut(0.25);a.acts[want].reset().fadeIn(0.25).play();a.cur=want}}
+    if(!a.emote){const want=a.senta!=null&&a.acts.sentar?'sentar':andando&&a.acts.walk?'walk':'idle';if(want!==a.cur){if(a.cur)a.acts[a.cur].fadeOut(0.25);a.acts[want].reset().fadeIn(0.25).play();a.cur=want}}
+    if(a.acts.walk)a.acts.walk.timeScale=1.35;
+    a.sv+=((a.senta!=null?1:0)-a.sv)*Math.min(1,dt*6);
+    const pt=(now-a.puloT)/1000,pulo=pt>=0&&pt<0.75?Math.sin(Math.PI*pt/0.75)*(calmo?0.3:0.5):0;
+    r.model.position.y=pulo+(a.acts.sentar?(a.senta||0)*0.85:-0.28)*a.sv;
     a.mx.update(calmo?dt*0.85:dt);return}
   const o=r.model,b=a.b;
   for(const [bone,q] of a.rest)bone.quaternion.copy(q);
   b.hips.position.copy(a.hipY);
   a.mv+=((andando?1:0)-a.mv)*Math.min(1,dt*8);
-  if(andando)a.ph+=dt*Math.PI*2*(calmo?1.35:1.6);
+  if(andando)a.ph+=dt*Math.PI*2*(calmo?1.35:2.05);
+  a.sv+=((a.senta!=null?1:0)-a.sv)*Math.min(1,dt*6);const sv=a.sv;
+  const pt=(now-a.puloT)/1000,noAr=pt>=0&&pt<0.75,pulo=noAr?Math.sin(Math.PI*pt/0.75)*(calmo?0.3:0.5):0,agacha=pt>0.6&&pt<0.95?Math.sin(Math.PI*(pt-0.6)/0.35):0;
+  o.position.y=pulo-(a.hipH-((a.senta||0)+0.07))*sv-0.08*agacha;
   const mv=a.mv,s=Math.sin(a.ph),t=now/1000,amp=calmo?0.75:1;
   o.updateMatrixWorld(true);o.getWorldQuaternion(qm);
   AX.set(1,0,0).applyQuaternion(qm);AY.set(0,1,0).applyQuaternion(qm);
@@ -150,11 +162,15 @@ function passo(r,andando,dt,now,calmo){const a=r.anim;
   girar(b.hips,AY,0.08*s*mv*amp);girar(b.chest,AY,-0.12*s*mv*amp);
   b.hips.position.y=a.hipY.y*(1-0.012*mv*Math.abs(Math.cos(a.ph)));
   /* pernas */
-  for(const [L,sg] of [['L',1],['R',-1]]){const sw=sg*s;girar(b.ul[L],AX,-0.42*sw*mv*amp);girar(b.ll[L],AX,Math.max(0,Math.sin(a.ph+(sg>0?0:Math.PI)-0.6))*0.75*mv*amp)}
+  const mvp=mv*(1-sv);
+  for(const [L,sg] of [['L',1],['R',-1]]){const sw=sg*s;girar(b.ul[L],AX,-0.55*sw*mvp*amp-1.5*sv-0.35*agacha-(noAr?0.25:0));girar(b.ll[L],AX,Math.max(0,Math.sin(a.ph+(sg>0?0:Math.PI)-0.6))*0.95*mvp*amp+1.5*sv*(a.senta>0.2?1:0.15)+0.6*agacha+(noAr?0.45:0));girar(b.ul[L],AY,-sg*0.12*sv)}
+  girar(b.chest,AX,0.1*sv+0.08*mvp);
   /* braços: abaixados, balançando ao andar */
   const e=now<a.emoAte?a.emo:null,et=(now-a.emoT)/1000,ent=Math.min(1,et*4,(a.emoAte-now)/250);
-  for(const [L,sg] of [['L',1],['R',-1]]){const sw=-sg*s*mv*amp;
-    mirar(b.ua[L],b.la[L],dir(sg*0.16,-1,0.05+0.45*sw));mirar(b.la[L],b.hand[L],dir(sg*0.06,-1,0.22+0.45*sw+0.25*mv))}
+  for(const [L,sg] of [['L',1],['R',-1]]){const sw=-sg*s*mvp*amp;
+    if(noAr){mirar(b.ua[L],b.la[L],dir(sg*0.5,0.85,0.1));mirar(b.la[L],b.hand[L],dir(sg*0.2,1,0.05))}
+    else if(sv>0.5){mirar(b.ua[L],b.la[L],dir(sg*0.1,-0.95,0.32));mirar(b.la[L],b.hand[L],dir(-sg*0.08,-0.55,0.85))}
+    else{mirar(b.ua[L],b.la[L],dir(sg*0.16,-1,0.05+0.75*sw));mirar(b.la[L],b.hand[L],dir(sg*0.06,-1,0.22+0.8*sw+0.45*mvp))}}
   if(e&&ent>0){const k=ent;const mix=(d1,d2)=>d1.lerp(d2,k).normalize();
     if(e==='oi'){const R='R',sg=-1;mirar(b.ua[R],b.la[R],dir(sg*0.62,0.72,0.12));mirar(b.la[R],b.hand[R],dir(sg*(0.18+(calmo?0.18:0.42)*Math.sin(et*9)),1,0.12))}
     else if(e==='ajuda'){mirar(b.ua.R,b.la.R,dir(-0.18,1,0.05));mirar(b.la.R,b.hand.R,dir(-0.04,1,0.02));girar(b.head,AX,-0.08*k)}
@@ -165,5 +181,5 @@ function passo(r,andando,dt,now,calmo){const a=r.anim;
     else if(e==='pausa'){mirar(b.ua.R,b.la.R,dir(-0.35,-0.35,0.85));mirar(b.la.R,b.hand.R,dir(0.12,1,0.12));
       mirar(b.ua.L,b.la.L,dir(0.25,0.15,0.95));mirar(b.la.L,b.hand.L,dir(-1,0.02,0.05));girar(b.head,AX,0.08*k)}}}
 
-window.Avatares={PESSOA,ROBOS,ACESSORIOS,PELES,CABELOS,CORES,limpar,sortear,chave,montar,gesto,passo,progresso,arquivos};
+window.Avatares={PESSOA,ROBOS,ACESSORIOS,PELES,CABELOS,CORES,limpar,sortear,chave,montar,gesto,passo,sentar,progresso,arquivos};
 })();

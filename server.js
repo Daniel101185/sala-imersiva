@@ -325,6 +325,14 @@ setInterval(() => {
 setInterval(() => { if (!registroAtivo()) return; const ins = db.prepare('INSERT INTO posicoes(ts,rotulo,x,z) VALUES(?,?,?,?)'), agora = Date.now();
   for (const p of pessoas.values()) if (p.av && p.x != null) ins.run(agora, p.rotulo, Math.round(p.x * 100) / 100, Math.round(p.z * 100) / 100); }, 10000);
 
+// nome do lugar onde a pessoa sentou, pela posição (as mesmas coordenadas da sala)
+function lugarSentado(p) {
+  if (Math.hypot(p.x, p.z - 6.4) < 2.8) return 'roda de conversa';
+  if (Math.hypot(p.x + 11.2, p.z - 6.2) < 2.6) return 'cantinho calmo';
+  const xs = [-9.4, -6.2, -3, 3, 6.2, 9.4], zs = [-4.2, -1.2];
+  for (let j = 0; j < 2; j++) for (let i = 0; i < 6; i++) if (Math.abs(p.x - xs[i]) < 0.4 && Math.abs(p.z - (zs[j] + 0.6)) < 0.4) return 'carteira ' + (j * 6 + i + 1);
+  return 'chão';
+}
 const num = (v, lo, hi) => { v = Number(v); return Number.isFinite(v) ? Math.max(lo, Math.min(hi, v)) : 0; };
 const DESTINOS = ['roda', 'calmo', 'lugares', 'p1', 'p2', 'p3', 'p4', 'p5', 'p6', 'p7', 'p8'];
 
@@ -355,6 +363,10 @@ wss.on('connection', (ws, req) => {
       if (e && typeof e === 'object' && e.ts !== eu.emoTs) { eu.emoTs = e.ts; if (e.k === 'ajuda') pedirAjuda(id, eu); else registrarAto(id, eu, 'reacao', txt(e.k, 20), e.to); }
       if (s && typeof s === 'object' && s.ts !== eu.sayTs) { eu.sayTs = s.ts; registrarAto(id, eu, 'mensagem', chatGravado() ? txt(s.t, 120) : 'texto não gravado', s.to); }
       if (c && typeof c === 'object' && c.ts !== eu.cardTs) { eu.cardTs = c.ts; if (c.k === 'ajuda') pedirAjuda(id, eu, 'cartão'); else registrarAto(id, eu, 'cartao', txt(c.k, 20) + ': ' + txt(c.txt, 40), c.to); }
+      const g = m.av.ges;
+      if (g && typeof g === 'object' && g.ts !== eu.gesTs) { eu.gesTs = g.ts; if (g.k === 'acenar') registrarAto(id, eu, 'gesto', 'acenou', g.to); else if (g.k === 'pular') logEvento(rotulo, 'pulou'); }
+      const st = typeof m.av.st === 'number' ? m.av.st : null;
+      if ((st != null) !== !!eu.sentado) { eu.sentado = st != null; logEvento(rotulo, eu.sentado ? 'sentou' : 'levantou', eu.sentado ? lugarSentado(eu) : ''); }
       broadcast({ t: 'p', id, av: m.av, lugar: eu.lugar }, id);
       return;
     }
