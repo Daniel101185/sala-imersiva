@@ -547,7 +547,7 @@ function conectar(){if(ws&&ws.readyState<2)return;wantConn=true;setLive(false,'C
   ws.onopen=()=>{retry=0};
   ws.onmessage=ev=>{let m;try{m=JSON.parse(ev.data)}catch(e){return}
     if(m.t==='oi'){setLive(true);for(const id of [...peers.keys()])removePeer(id);for(const p of m.pessoas||[])upsertPeer({peer:p.id,presence:{av:p.av},lugar:p.lugar});
-      for(const p of PANELS)applyPanel(p.id,(m.paineis||{})[p.id]||null);$('#regChip').hidden=!m.registro;lastKey='';myId=m.id;sendPresence(true);renderPeople();
+      for(const p of PANELS)applyPanel(p.id,(m.paineis||{})[p.id]||null);setReg(m.registro,m.chat);lastKey='';myId=m.id;sendPresence(true);renderPeople();
       setRotina(m.rotina);setQuadro(m.quadro);setAtencao(!!m.atencao,true);setAjudas(m.ajudas||[])}
     else if(m.t==='p'){upsertPeer({peer:m.id,presence:{av:m.av},lugar:m.lugar});renderPeople()}
     else if(m.t==='ajudas')setAjudas(m.lista||[]);
@@ -558,7 +558,8 @@ function conectar(){if(ws&&ws.readyState<2)return;wantConn=true;setLive(false,'C
     else if(m.t==='quadro')setQuadro(m.quadro);
     else if(m.t==='saiu'){removePeer(m.id);renderPeople()}
     else if(m.t==='painel')applyPanel(m.id,m.dados);
-    else if(m.t==='registro')$('#regChip').hidden=!m.ativo};
+    else if(m.t==='registro')setReg(m.ativo,m.chat)};
+function setReg(on,chat){$('#regChip').hidden=!on;$('#regChip').textContent=chat?'Registro de pesquisa ativo, com o chat':'Registro de pesquisa ativo'}
   ws.onclose=ev=>{if(ev.code===4003){setLive(false,'Sala fechada');voltarLobby('A sala foi fechada pelo professor.');return}
     if(ev.code===4001){token=null;try{sessionStorage.removeItem('sala.token')}catch(e){}setLive(false,'Sem acesso');voltarLobby('Seu acesso expirou. Digite o código de novo.');return}
     setLive(false,'Reconectando…');if(wantConn)setTimeout(conectar,Math.min(10000,1000*2**retry++))}}

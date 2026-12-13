@@ -36,10 +36,12 @@ const getAjuste = (k, d) => { const r = db.prepare('SELECT valor FROM ajustes WH
 const setAjuste = (k, v) => db.prepare('INSERT INTO ajustes(chave,valor) VALUES(?,?) ON CONFLICT(chave) DO UPDATE SET valor=excluded.valor').run(k, String(v));
 const salaAberta = () => getAjuste('aberta', '0') === '1';
 const registroAtivo = () => getAjuste('registro', '0') === '1';
+// texto do chat: só com o registro ligado e esta opção marcada (precisa estar previsto no TCLE/TALE)
+const chatGravado = () => registroAtivo() && getAjuste('registro_chat', '0') === '1';
 // tipo: entrou, saiu, reacao, cartao, mensagem, proximidade, ajuda_atendida, chamar_turma, atencao, aviso, rotina, quadro...
 // alvo: com quem (rótulo, TURMA ou vazio); papel: iniciativa, resposta, aproximou-se; duracao em segundos
 const logEvento = (rotulo, tipo, detalhe = '', alvo = '', papel = '', duracao = null, ts = Date.now()) => {
-  if (registroAtivo()) db.prepare('INSERT INTO eventos(ts,rotulo,tipo,detalhe,alvo,papel,duracao) VALUES(?,?,?,?,?,?,?)').run(ts, rotulo, tipo, String(detalhe).slice(0, 200), alvo || '', papel || '', duracao);
+  if (registroAtivo()) db.prepare('INSERT INTO eventos(ts,rotulo,tipo,detalhe,alvo,papel,duracao) VALUES(?,?,?,?,?,?,?)').run(ts, rotulo, tipo, String(detalhe).slice(0, 240), alvo || '', papel || '', duracao);
 };
 
 /* ---------- sessões assinadas ---------- */
@@ -105,7 +107,7 @@ app.post('/api/professor/login', limitar, (req, res) => {
 app.post('/api/professor/logout', (req, res) => res.set('Set-Cookie', 'prof=; Path=/; Max-Age=0').json({ ok: true }));
 
 app.get('/api/professor/estado', soProf, (req, res) => res.json({
-  aberta: salaAberta(), registro: registroAtivo(),
+  aberta: salaAberta(), registro: registroAtivo(), chat: getAjuste('registro_chat', '0') === '1',
   alunos: db.prepare('SELECT rotulo,codigo,turma FROM alunos ORDER BY turma,rotulo').all(),
   online: [...pessoas.values()].map(p => p.rotulo),
   rotina: lerJSON('rotina', ROTINA_PADRAO), quadro: lerJSON('quadro', QUADRO_PADRAO), posicoes: db.prepare('SELECT COUNT(*) n FROM posicoes').get().n,
@@ -117,7 +119,11 @@ app.post('/api/professor/sala', soProf, (req, res) => {
   if (!abrir) for (const p of pessoas.values()) if (!p.prof) p.ws.close(4003, 'sala fechada');
   res.json({ aberta: abrir });
 });
-app.post('/api/professor/registro', soProf, (req, res) => { setAjuste('registro', req.body && req.body.ativo ? '1' : '0'); broadcast({ t: 'registro', ativo: registroAtivo() }); res.json({ registro: registroAtivo() }); });
+app.post('/api/professor/registro', soProf, (req, res) => {
+  if (req.body && 'ativo' in req.body) setAjuste('registro', req.body.ativo ? '1' : '0');
+  if (req.body && 'chat' in req.body) setAjuste('registro_chat', req.body.chat ? '1' : '0');
+  broadcast({ t: 'registro', ativo: registroAtivo(), chat: chatGravado() }); res.json({ registro: registroAtivo(), chat: getAjuste('registro_chat', '0') === '1' });
+});
 app.post('/api/professor/alunos', soProf, (req, res) => {
   const turma = String(req.body && req.body.turma || 'T1').replace(/[^A-Za-z0-9]/g, '').slice(0, 8).toUpperCase() || 'T1';
   const n = Math.max(1, Math.min(60, Number(req.body && req.body.quantidade) || 1));
@@ -332,7 +338,7 @@ wss.on('connection', (ws, req) => {
   const eu = { ws, rotulo, prof, papel, av: null, emoTs: 0, sayTs: 0, cardTs: 0, vivo: true, lugar: prof ? 0 : lugarDe(rotulo), avJson: '', hist: [] };
   pessoas.set(id, eu);
   logEvento(rotulo, 'entrou');
-  ws.send(JSON.stringify({ t: 'oi', id, professor: prof, papel, registro: registroAtivo(), paineis: todosPaineis(), atencao,
+  ws.send(JSON.stringify({ t: 'oi', id, professor: prof, papel, registro: registroAtivo(), chat: chatGravado(), paineis: todosPaineis(), atencao,
     rotina: lerJSON('rotina', ROTINA_PADRAO), quadro: lerJSON('quadro', QUADRO_PADRAO), ajudas: prof ? listaAjudas() : [],
     pessoas: [...pessoas].filter(([k, p]) => k !== id && p.av).map(([k, p]) => ({ id: k, av: p.av, lugar: p.lugar })) }));
   ws.on('pong', () => { eu.vivo = true; });
@@ -347,7 +353,7 @@ wss.on('connection', (ws, req) => {
       const e = m.av.emo, s = m.av.say, c = m.av.card;
       // pedido de ajuda é dirigido aos adultos, não ao colega mais próximo
       if (e && typeof e === 'object' && e.ts !== eu.emoTs) { eu.emoTs = e.ts; if (e.k === 'ajuda') pedirAjuda(id, eu); else registrarAto(id, eu, 'reacao', txt(e.k, 20), e.to); }
-      if (s && typeof s === 'object' && s.ts !== eu.sayTs) { eu.sayTs = s.ts; registrarAto(id, eu, 'mensagem', 'texto não gravado', s.to); }
+      if (s && typeof s === 'object' && s.ts !== eu.sayTs) { eu.sayTs = s.ts; registrarAto(id, eu, 'mensagem', chatGravado() ? txt(s.t, 120) : 'texto não gravado', s.to); }
       if (c && typeof c === 'object' && c.ts !== eu.cardTs) { eu.cardTs = c.ts; if (c.k === 'ajuda') pedirAjuda(id, eu, 'cartão'); else registrarAto(id, eu, 'cartao', txt(c.k, 20) + ': ' + txt(c.txt, 40), c.to); }
       broadcast({ t: 'p', id, av: m.av, lugar: eu.lugar }, id);
       return;

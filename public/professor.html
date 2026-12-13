@@ -64,8 +64,10 @@ td.code{font-size:20px;font-weight:700;letter-spacing:.06em;white-space:nowrap}
 
   <section class="card noprint">
     <h2>Registro para a pesquisa</h2>
-    <p class="mute">Quando ligado, o servidor anota, com data e hora e pelo rótulo de cada código: entradas e saídas; reações, cartões e mensagens, com a pessoa a quem se dirigiram e se iniciaram ou responderam uma troca; os momentos em que duas pessoas ficaram a até 2 metros uma da outra por pelo menos 3 segundos, com a duração e quem se aproximou; os pedidos de ajuda e o tempo até serem atendidos; os comandos da professora; e a posição de cada um a cada 10 segundos. O texto das mensagens do chat não é gravado. Os alunos veem um aviso na tela enquanto o registro está ativo.</p>
+    <p class="mute">Quando ligado, o servidor anota, com data e hora e pelo rótulo de cada código: entradas e saídas; reações, cartões e mensagens, com a pessoa a quem se dirigiram e se iniciaram ou responderam uma troca; os momentos em que duas pessoas ficaram a até 2 metros uma da outra por pelo menos 3 segundos, com a duração e quem se aproximou; os pedidos de ajuda e o tempo até serem atendidos; os comandos da professora; e a posição de cada um a cada 10 segundos. O texto das mensagens do chat só é gravado se a opção abaixo estiver marcada. Os alunos veem um aviso na tela enquanto o registro está ativo, e o aviso diz quando o chat também está sendo gravado.</p>
     <div class="row"><span class="big" id="estadoReg"></span><button id="toggleReg"></button><button id="apagar" class="bad">Apagar registro</button></div>
+    <label style="display:flex;gap:10px;align-items:center;margin-top:12px"><input id="regChat" type="checkbox" style="min-height:auto;width:22px;height:22px"> Gravar também o texto das mensagens do chat</label>
+    <p class="mute" style="margin:4px 0 0">Use só se o TCLE e o TALE aprovados no CEP preverem a gravação das mensagens. Os alunos podem escrever nomes ou informações pessoais no chat: na análise, substitua por códigos.</p>
     <ul style="margin:12px 0 0;padding-left:20px;line-height:2">
       <li><a id="csv" href="/api/professor/eventos.csv">Registro de eventos</a> <span class="mute">(uma linha por acontecimento)</span></li>
       <li><a href="/api/professor/interacoes.csv">Resumo das interações por par</a> <span class="mute">(tempo juntos, quem se aproximou, iniciativas e respostas)</span></li>
@@ -90,7 +92,7 @@ function render(){
   $('#toggleSala').textContent=estado.aberta?'Fechar a sala':'Abrir a sala';
   const al=estado.online.filter(r=>r!=='PROFESSORA'&&r!=='PESQUISADOR');$('#online').textContent=al.length?'Na sala agora: '+al.join(', '):'Nenhum aluno na sala agora.';
   $('#estadoReg').textContent=estado.registro?'Ligado':'Desligado';$('#estadoReg').className='big '+(estado.registro?'on':'off');
-  $('#toggleReg').textContent=estado.registro?'Desligar registro':'Ligar registro';
+  $('#toggleReg').textContent=estado.registro?'Desligar registro':'Ligar registro';$('#regChat').checked=!!estado.chat;
   $('#csv').textContent=`Registro de eventos (${estado.eventos})`;$('#csvPos').textContent=`Posições na sala (${estado.posicoes})`;
   const tb=$('#alunos');tb.innerHTML='';$('#vazio').hidden=estado.alunos.length>0;
   for(const a of estado.alunos){const tr=document.createElement('tr');tr.innerHTML='<td></td><td class="code"></td><td class="noprint"><button class="bad">Remover</button></td>';
@@ -99,6 +101,7 @@ function render(){
     tb.appendChild(tr)}}
 $('#loginForm').addEventListener('submit',async e=>{e.preventDefault();msg('');try{await api('/api/professor/login',{method:'POST',body:JSON.stringify({senha:$('#senha').value,papel:(document.querySelector('input[name=papel]:checked')||{}).value})});$('#senha').value='';carregar()}catch(err){msg(err.message)}});
 $('#toggleSala').onclick=async()=>{await api('/api/professor/sala',{method:'POST',body:JSON.stringify({aberta:!estado.aberta})}).catch(e=>msg(e.message));carregar()};
+$('#regChat').onchange=async()=>{await api('/api/professor/registro',{method:'POST',body:JSON.stringify({chat:$('#regChat').checked})}).catch(e=>msg(e.message));carregar()};
 $('#toggleReg').onclick=async()=>{await api('/api/professor/registro',{method:'POST',body:JSON.stringify({ativo:!estado.registro})}).catch(e=>msg(e.message));carregar()};
 $('#gerar').addEventListener('submit',async e=>{e.preventDefault();await api('/api/professor/alunos',{method:'POST',body:JSON.stringify({turma:$('#turma').value,quantidade:$('#qtd').value})}).catch(e=>msg(e.message));carregar()});
 $('#imprimir').onclick=()=>window.print();
