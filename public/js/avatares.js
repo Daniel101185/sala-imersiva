@@ -1,0 +1,169 @@
+/* Sala Imersiva: personagens montáveis.
+   Pessoas: peças dos pacotes Ultimate Modular Men e Ultimate Modular Women, de Quaternius (CC0).
+   Robôs: Animated Mech Pack, de Quaternius (CC0), e RobotExpressive, de Tomás Laulhé/Quaternius (CC0).
+   Cada pessoa junta cabeça, parte de cima, parte de baixo e calçado de roupas diferentes sobre o mesmo esqueleto.
+   Os gestos das pessoas são calculados aqui (os modelos vêm sem animação); os robôs usam as animações próprias. */
+(function(){
+'use strict';
+const T=THREE;
+/* [arquivo, nome na tela, materiais de cabelo que a cor do cabelo troca] */
+const PESSOA={
+ m:{dir:'models/pessoas/m/',nome:'Masculino',
+  cabeca:[['Casual','Cabelo castanho',['Hair','Eyebrows']],['Casual2','Cabelo curto',['Hair','Eyebrows']],['Suit','Cabelo penteado',['Hair','Eyebrows']],['Beach','Cabelo arrepiado',['Hair','Eyebrows']],['Adventurer','Cabelo e barba',['Hair','Eyebrows']],['Punk','Moicano',['Red','Red_Dark']],['Worker','Capacete de obra',['Eyebrows','Moustache']],['Farmer','Chapéu de palha',['Eyebrows']],['King','Coroa',['Hair_White']],['Spacesuit','Capacete espacial',[]]],
+  cima:[['Casual','Moletom'],['Casual2','Camiseta'],['Suit','Terno e gravata'],['Beach','Regata'],['Punk','Colete de couro'],['Worker','Colete refletivo'],['Farmer','Macacão'],['Adventurer','Jaqueta com mochila'],['King','Armadura'],['Spacesuit','Traje espacial']],
+  baixo:[['Casual','Bermuda'],['Casual2','Calça jeans'],['Suit','Calça social'],['Beach','Bermuda de praia'],['Punk','Jeans rasgado'],['Worker','Calça de trabalho'],['Farmer','Calça do macacão'],['Adventurer','Calça cargo'],['King','Armadura'],['Spacesuit','Traje espacial']],
+  pes:[['Casual','Tênis roxo'],['Casual2','Tênis vermelho'],['Suit','Sapato social'],['Beach','Chinelo'],['Punk','Coturno'],['Worker','Bota de trabalho'],['Farmer','Bota marrom'],['King','Bota de metal'],['Spacesuit','Bota espacial']]},
+ f:{dir:'models/pessoas/f/',nome:'Feminino',
+  cabeca:[['Casual','Cabelo loiro',['Hair_Blond','Hair_Brown']],['Soldier','Cabelo longo',['Hair_Brown']],['Formal','Cabelo ruivo',['Red']],['SciFi','Cabelo curto',['Hair_Black']],['Adventurer','Cabelo preso',['Hair_Brown']],['Punk','Moicano',['Pink']],['Worker','Capacete de obra',['DarkBrown']],['Medieval','Capuz',[]],['Witch','Chapéu de bruxa',['Hair_Black']]],
+  cima:[['Casual','Blusa'],['Formal','Vestido'],['Suit','Blazer'],['Punk','Top e jaqueta'],['Worker','Colete refletivo'],['Adventurer','Túnica'],['SciFi','Jaqueta futurista'],['Medieval','Corpete medieval'],['Witch','Roupa de bruxa']],
+  baixo:[['Casual','Calça'],['Formal','Saia do vestido'],['Suit','Calça social'],['Punk','Calça rasgada'],['Worker','Calça de trabalho'],['Adventurer','Short com meias'],['SciFi','Calça futurista'],['Medieval','Calça preta'],['Witch','Saia roxa']],
+  pes:[['Casual','Tênis'],['Formal','Sandália'],['Suit','Sapato'],['Punk','Coturno'],['Adventurer','Bota marrom'],['Soldier','Coturno cinza'],['SciFi','Bota futurista'],['Medieval','Bota medieval'],['Witch','Bota de cano alto']]}};
+const ROBOS=[
+ {id:'amarelo',nome:'Robô amarelo',file:'models/robos/RobotExpressive.glb',alt:1.6,tint:/^Main$/,clips:{idle:'Idle',walk:'Walking',sim:'Yes',nao:'No',oi:'Wave',ajuda:'Wave',gostei:'ThumbsUp',pausa:'Sitting'}},
+ {id:'antena',nome:'Robô antena',file:'models/robos/George.glb',alt:1.75,clips:{idle:'Idle',walk:'Walk',sim:'Yes',nao:'No',oi:'Hello',ajuda:'Hello',gostei:'Dance',pausa:'Pickup'}},
+ {id:'olho',nome:'Robô olhão',file:'models/robos/Leela.glb',alt:1.6,clips:{idle:'Idle',walk:'Walk',sim:'Yes',nao:'No',oi:'Hello',ajuda:'Hello',gostei:'Dance',pausa:'Pickup'}},
+ {id:'grandao',nome:'Robô grandão',file:'models/robos/Mike.glb',alt:1.7,clips:{idle:'Idle',walk:'Walk',sim:'Yes',nao:'No',oi:'Hello',ajuda:'Hello',gostei:'Dance',pausa:'Pickup'}},
+ {id:'esguio',nome:'Robô esguio',file:'models/robos/Stan.glb',alt:1.8,clips:{idle:'Idle',walk:'Walk',sim:'Yes',nao:'No',oi:'Hello',ajuda:'Hello',gostei:'Dance',pausa:'Pickup'}}];
+const ACESSORIOS=[['oculos','Óculos'],['escuros','Óculos escuros'],['fones','Fones'],['bone','Boné'],['mochila','Mochila']];
+const PELES=['#f6d7bb','#e8b993','#c98f63','#a8714a','#7f5135','#583624'];
+const CABELOS=['#1d1714','#4b3020','#8b5a2b','#d8b46a','#b8452a','#e6e2da','#2f6fde','#e45ca0'];
+const CORES=['#2f6fde','#e0553b','#22a06b','#f2b632','#8a5cd6','#e45ca0','#20a4b8','#3a3f4b','#f4f4f4'];
+
+const has=(list,v)=>list.some(x=>x[0]===v);
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+function limpar(c){c=c&&typeof c==='object'?c:{};const s=(v,n)=>String(v==null?'':v).slice(0,n);
+  const out={n:s(c.n,20).replace(/[\u0000-\u001f]/g,''),t:c.t==='r'?'r':'p',g:c.g==='f'?'f':'m'};
+  const P=PESSOA[out.g];
+  out.h=has(P.cabeca,c.h)?c.h:P.cabeca[0][0];out.c=has(P.cima,c.c)?c.c:P.cima[0][0];out.l=has(P.baixo,c.l)?c.l:P.baixo[0][0];out.f=has(P.pes,c.f)?c.f:P.pes[0][0];
+  out.k=PELES.includes(c.k)?c.k:PELES[1];out.hc=CABELOS.includes(c.hc)?c.hc:'';out.cc=CORES.includes(c.cc)?c.cc:'';out.lc=CORES.includes(c.lc)?c.lc:'';
+  out.a=String(c.a||'').split('+').filter((x,i,a)=>has(ACESSORIOS,x)&&a.indexOf(x)===i).join('+');
+  out.rb=ROBOS.some(r=>r.id===c.rb)?c.rb:ROBOS[0].id;out.s=CORES.includes(c.s)?c.s:CORES[0];out.rc=CORES.includes(c.rc)?c.rc:'';
+  if(c.b&&!c.t){if(c.b==='robo'){out.t='r';out.rb='amarelo';out.rc=out.s}else if(c.b==='estudante'){out.g='f';out.h='Casual';out.c='Casual';out.l='Casual';out.f='Casual';out.a='oculos+fones'}}
+  return out}
+function sortear(n){const g=Math.random()<0.5?'m':'f',P=PESSOA[g];
+  return limpar({n,t:'p',g,h:pick(P.cabeca)[0],c:pick(P.cima)[0],l:pick(P.baixo)[0],f:pick(P.pes)[0],k:pick(PELES),hc:Math.random()<0.6?'':pick(CABELOS.slice(0,6)),s:pick(CORES),a:Math.random()<0.4?pick(ACESSORIOS)[0]:''})}
+const chave=c=>[c.t,c.g,c.h,c.c,c.l,c.f,c.k,c.hc,c.cc,c.lc,c.a,c.rb,c.s,c.rc].join('|');
+
+/* ---------- carregamento ---------- */
+const loader=new T.GLTFLoader(),cache={},prog={};
+function carregar(url){return cache[url]||(cache[url]=new Promise((ok,bad)=>loader.load(url,ok,x=>{if(x.total)prog[url]=x.loaded/x.total},e=>{delete cache[url];bad(e)})))}
+function arquivos(c){if(c.t==='r')return[ROBOS.find(r=>r.id===c.rb).file];const d=PESSOA[c.g].dir;return[...new Set([c.c,c.h,c.l,c.f])].map(f=>d+f+'.glb')}
+function progresso(c){const fs=arquivos(c);return fs.reduce((a,f)=>a+(prog[f]==null?0:Math.min(1,prog[f])),0)/fs.length}
+const lin=hex=>new T.Color(hex).convertSRGBToLinear();
+
+/* ---------- pessoa ---------- */
+const PARTE={cabeca:/_Head$/,baixo:/_(Legs|Pants)$/,pes:/_Feet$/};
+const parteDe=n=>/_Head$/.test(n)?'cabeca':/_(Legs|Pants)$/.test(n)?'baixo':/_Feet$/.test(n)?'pes':/_(Body|Backpack)$/.test(n)?'cima':null;
+function triPorMaterial(obj){const m=new Map();obj.traverse(x=>{if(x.isMesh){const n=x.geometry.index?x.geometry.index.count:x.geometry.attributes.position.count;m.set(x.material.name,(m.get(x.material.name)||0)+n)}});return m}
+function corPrincipal(obj){let best=null,bn=0;for(const [k,n] of triPorMaterial(obj))if(!/^Skin/.test(k)&&n>bn){bn=n;best=k}return best}
+async function montarPessoa(c){const P=PESSOA[c.g],url=f=>P.dir+f+'.glb';
+  const G={};await Promise.all([...new Set([c.c,c.h,c.l,c.f])].map(async f=>{G[f]=await carregar(url(f))}));
+  const o=T.SkeletonUtils.clone(G[c.c].scene);
+  const ossos={};o.traverse(x=>{if(x.isBone)ossos[x.name]=x});
+  const tirar=[];o.traverse(x=>{const p=parteDe(x.name);if(p&&p!=='cima'&&x.parent&&parteDe(x.parent.name)!==p)tirar.push(x)});tirar.forEach(x=>x.parent.remove(x));
+  const partes={cima:o.children.length?null:null};
+  for(const [parte,f] of [['cabeca',c.h],['baixo',c.l],['pes',c.f]]){
+    const src=T.SkeletonUtils.clone(G[f].scene);let peca=null;src.traverse(x=>{if(!peca&&PARTE[parte].test(x.name))peca=x});if(!peca)continue;
+    const destino=o.getObjectByName(peca.parent.name)||o;destino.add(peca);partes[parte]=peca;
+    peca.traverse(m=>{if(m.isSkinnedMesh){const bs=m.skeleton.bones.map(b=>ossos[b.name]);if(bs.every(Boolean))m.bind(new T.Skeleton(bs,m.skeleton.boneInverses),m.bindMatrix)}})}
+  o.traverse(x=>{if(parteDe(x.name)==='cima'&&!(x.parent&&parteDe(x.parent.name)==='cima')){(partes.cimas=partes.cimas||[]).push(x)}});
+  const mats=[];
+  o.traverse(m=>{if(m.isMesh){m.frustumCulled=false;m.material=m.material.clone();mats.push(m.material);if(/^Skin$/.test(m.material.name))m.material.color.copy(lin(c.k))}});
+  const cabelo=(P.cabeca.find(x=>x[0]===c.h)||[])[2]||[];
+  if(c.hc&&partes.cabeca)partes.cabeca.traverse(m=>{if(m.isMesh&&cabelo.includes(m.material.name))m.material.color.copy(lin(c.hc)).multiplyScalar(m.material.name==='Eyebrows'?0.8:1)});
+  if(c.cc&&partes.cimas){for(const p of partes.cimas){const k=corPrincipal(p);p.traverse(m=>{if(m.isMesh&&m.material.name===k)m.material.color.copy(lin(c.cc)).multiplyScalar(0.85)})}}
+  if(c.lc&&partes.baixo){const k=corPrincipal(partes.baixo);partes.baixo.traverse(m=>{if(m.isMesh&&m.material.name===k)m.material.color.copy(lin(c.lc)).multiplyScalar(0.85)})}
+  for(const m of mats){m.metalness=Math.min(m.metalness,0.3);m.roughness=Math.max(m.roughness,0.65)}
+  o.updateMatrixWorld(true);
+  const B=n=>ossos[n];
+  const b={hips:B('Hips'),abd:B('Abdomen'),torso:B('Torso'),chest:B('Chest'),neck:B('Neck'),head:B('Head'),
+    ua:{L:B('UpperArmL'),R:B('UpperArmR')},la:{L:B('LowerArmL'),R:B('LowerArmR')},hand:{L:B('HandL'),R:B('HandR')},
+    ul:{L:B('UpperLegL'),R:B('UpperLegR')},ll:{L:B('LowerLegL'),R:B('LowerLegR')},ft:{L:B('FootL'),R:B('FootR')}};
+  acessorios(o,b,c,mats);
+  const hp=new T.Vector3();b.head.getWorldPosition(hp);o.scale.multiplyScalar(1.47/hp.y);
+  const rest=new Map();o.traverse(x=>{if(x.isBone)rest.set(x,x.quaternion.clone())});
+  const hipY=b.hips.position.clone();
+  return{model:o,mats,yaw:Math.PI,anim:{tipo:'p',b,rest,hipY,ph:0,mv:0,emo:null,emoT:0,emoAte:0}}}
+
+/* acessórios em geometria simples, presos ao osso da cabeça ou do peito; medidas na escala original (cabeça em y≈1,59) */
+function acessorios(o,b,c,mats){if(!c.a)return;const set=new Set(c.a.split('+'));const hp=new T.Vector3();b.head.getWorldPosition(hp);const cp=new T.Vector3();b.chest.getWorldPosition(cp);
+  const M=(col,o2={})=>{const m=new T.MeshStandardMaterial(Object.assign({color:lin(col),roughness:0.6,metalness:0.1},o2));mats.push(m);return m};
+  const cor=c.s,add=(osso,g,pos)=>{g.position.copy(pos);g.traverse(x=>{if(x.isMesh){x.frustumCulled=false}});o.add(g);g.updateMatrixWorld(true);osso.attach(g)};
+  if(set.has('oculos')||set.has('escuros')){const g=new T.Group(),esc=set.has('escuros'),fm=M(esc?'#15181d':'#20242b');
+    for(const s of [-1,1]){const r=new T.Mesh(new T.TorusGeometry(0.03,0.006,8,24),fm);r.position.set(s*0.042,0,0);g.add(r);
+      if(esc){const l=new T.Mesh(new T.CircleGeometry(0.029,20),M('#0d0f14',{transparent:true,opacity:0.88,metalness:0.4,roughness:0.2}));l.position.set(s*0.042,0,0.001);g.add(l)}
+      const h=new T.Mesh(new T.BoxGeometry(0.006,0.006,0.13),fm);h.position.set(s*0.078,0.004,-0.065);g.add(h)}
+    const ponte=new T.Mesh(new T.BoxGeometry(0.025,0.006,0.006),fm);ponte.position.set(0,0.008,0);g.add(ponte);
+    add(b.head,g,new T.Vector3(0,hp.y+0.115,0.183))}
+  if(set.has('fones')){const g=new T.Group(),m=M(cor),d=M('#2b2f38');
+    const arco=new T.Mesh(new T.TorusGeometry(0.128,0.012,8,32,Math.PI),m);arco.rotation.z=0;g.add(arco);
+    for(const s of [-1,1]){const cup=new T.Mesh(new T.CylinderGeometry(0.045,0.045,0.035,20),d);cup.rotation.z=Math.PI/2;cup.position.set(s*0.122,0,0);g.add(cup);const cap=new T.Mesh(new T.CylinderGeometry(0.036,0.036,0.012,20),m);cap.rotation.z=Math.PI/2;cap.position.set(s*0.143,0,0);g.add(cap)}
+    add(b.head,g,new T.Vector3(0,hp.y+0.1,0.035))}
+  if(set.has('bone')){const g=new T.Group(),m=M(cor);
+    const cop=new T.Mesh(new T.SphereGeometry(0.136,24,12,0,Math.PI*2,0,Math.PI/2),m);cop.scale.set(1.07,0.86,1.14);g.add(cop);
+    const aba=new T.Mesh(new T.CylinderGeometry(0.11,0.11,0.012,24,1,false,-Math.PI/2,Math.PI),m);aba.scale.set(1,1,0.95);aba.position.set(0,0.004,0.11);g.add(aba);
+    const bot=new T.Mesh(new T.SphereGeometry(0.014,8,6),M('#f4f4f4'));bot.position.set(0,0.103,0);g.add(bot);
+    add(b.head,g,new T.Vector3(0,hp.y+0.165,0.03))}
+  if(set.has('mochila')){const g=new T.Group(),m=M(cor),d=M('#2b2f38');
+    const corpo=new T.Mesh(new T.BoxGeometry(0.3,0.36,0.14),m);g.add(corpo);
+    const bolso=new T.Mesh(new T.BoxGeometry(0.22,0.14,0.05),m);bolso.position.set(0,-0.09,-0.09);g.add(bolso);
+    const tampa=new T.Mesh(new T.BoxGeometry(0.31,0.06,0.15),d);tampa.position.set(0,0.17,0);g.add(tampa);
+    for(const s of [-1,1]){const al=new T.Mesh(new T.BoxGeometry(0.04,0.38,0.012),d);al.position.set(s*0.1,0.0,0.2);g.add(al);const al2=new T.Mesh(new T.BoxGeometry(0.04,0.012,0.14),d);al2.position.set(s*0.1,0.19,0.13);g.add(al2)}
+    add(b.chest,g,new T.Vector3(0,cp.y-0.06,cp.z-0.155))}}
+
+/* ---------- robô ---------- */
+async function montarRobo(c){const R=ROBOS.find(r=>r.id===c.rb);const gltf=await carregar(R.file);
+  const o=T.SkeletonUtils.clone(gltf.scene);const mats=[];
+  o.traverse(m=>{if(m.isMesh){m.frustumCulled=false;m.material=m.material.clone();mats.push(m.material);
+    if(c.rc&&(R.tint?R.tint.test(m.material.name):true)){if(R.tint)m.material.color.copy(lin(c.rc));else m.material.color.copy(lin(c.rc)).lerp(new T.Color(1,1,1),0.15)}}});
+  const mx=new T.AnimationMixer(o),acts={};for(const k in R.clips){const cl=gltf.animations.find(a=>a.name===R.clips[k]);if(cl)acts[k]=mx.clipAction(cl)}
+  acts.idle.play();mx.update(0);o.updateMatrixWorld(true);
+  const bb=new T.Box3();o.traverse(m=>{if(m.isMesh){m.geometry.computeBoundingBox();bb.union(m.geometry.boundingBox.clone().applyMatrix4(m.matrixWorld))}});
+  const h=Math.max(0.01,bb.max.y-Math.min(0,bb.min.y));o.scale.multiplyScalar(R.alt/h);
+  return{model:o,mats,yaw:Math.PI,anim:{tipo:'r',mx,acts,cur:'idle',emote:null,emoteUntil:0}}}
+
+async function montar(c){c=limpar(c);const r=c.t==='r'?await montarRobo(c):await montarPessoa(c);r.model.rotation.y=r.yaw;return r}
+
+/* ---------- animação ---------- */
+const v1=new T.Vector3(),v2=new T.Vector3(),q1=new T.Quaternion(),q2=new T.Quaternion(),qm=new T.Quaternion(),AX=new T.Vector3(),AY=new T.Vector3();
+const dir=(x,y,z)=>new T.Vector3(x,y,z).normalize().applyQuaternion(qm);
+function mirar(osso,filho,d){osso.getWorldPosition(v1);filho.getWorldPosition(v2);v2.sub(v1).normalize();q1.setFromUnitVectors(v2,d);osso.getWorldQuaternion(q2);q1.multiply(q2);osso.parent.getWorldQuaternion(q2);osso.quaternion.copy(q2.invert().multiply(q1));osso.updateMatrixWorld(true)}
+function girar(osso,eixo,ang){if(!ang)return;osso.parent.getWorldQuaternion(q2);v1.copy(eixo).applyQuaternion(q2.invert());q1.setFromAxisAngle(v1,ang);osso.quaternion.premultiply(q1);osso.updateMatrixWorld(true)}
+const DUR={oi:2400,sim:2000,nao:2000,ajuda:4500,gostei:2600,pausa:3500};
+function gesto(r,k){const a=r.anim,now=performance.now();
+  if(a.tipo==='r'){const act=a.acts[k];if(!act)return;if(a.emote&&a.emote!==act)a.emote.fadeOut(0.25);act.reset().setLoop(T.LoopRepeat,Infinity).fadeIn(0.25).play();a.emote=act;a.emoteUntil=now+Math.min(4000,Math.max(1800,act.getClip().duration*1000));if(a.cur)a.acts[a.cur].fadeOut(0.25);a.cur=null;return}
+  a.emo=k;a.emoT=now;a.emoAte=now+(DUR[k]||2000)}
+function passo(r,andando,dt,now,calmo){const a=r.anim;
+  if(a.tipo==='r'){if(a.emote&&now>a.emoteUntil){a.emote.fadeOut(0.3);a.emote=null}
+    if(!a.emote){const want=andando&&a.acts.walk?'walk':'idle';if(want!==a.cur){if(a.cur)a.acts[a.cur].fadeOut(0.25);a.acts[want].reset().fadeIn(0.25).play();a.cur=want}}
+    a.mx.update(calmo?dt*0.85:dt);return}
+  const o=r.model,b=a.b;
+  for(const [bone,q] of a.rest)bone.quaternion.copy(q);
+  b.hips.position.copy(a.hipY);
+  a.mv+=((andando?1:0)-a.mv)*Math.min(1,dt*8);
+  if(andando)a.ph+=dt*Math.PI*2*(calmo?1.35:1.6);
+  const mv=a.mv,s=Math.sin(a.ph),t=now/1000,amp=calmo?0.75:1;
+  o.updateMatrixWorld(true);o.getWorldQuaternion(qm);
+  AX.set(1,0,0).applyQuaternion(qm);AY.set(0,1,0).applyQuaternion(qm);
+  /* corpo: respiração e balanço da caminhada */
+  girar(b.chest,AX,0.02*Math.sin(t*1.7)*(1-mv));
+  girar(b.hips,AY,0.08*s*mv*amp);girar(b.chest,AY,-0.12*s*mv*amp);
+  b.hips.position.y=a.hipY.y*(1-0.012*mv*Math.abs(Math.cos(a.ph)));
+  /* pernas */
+  for(const [L,sg] of [['L',1],['R',-1]]){const sw=sg*s;girar(b.ul[L],AX,-0.42*sw*mv*amp);girar(b.ll[L],AX,Math.max(0,Math.sin(a.ph+(sg>0?0:Math.PI)-0.6))*0.75*mv*amp)}
+  /* braços: abaixados, balançando ao andar */
+  const e=now<a.emoAte?a.emo:null,et=(now-a.emoT)/1000,ent=Math.min(1,et*4,(a.emoAte-now)/250);
+  for(const [L,sg] of [['L',1],['R',-1]]){const sw=-sg*s*mv*amp;
+    mirar(b.ua[L],b.la[L],dir(sg*0.16,-1,0.05+0.45*sw));mirar(b.la[L],b.hand[L],dir(sg*0.06,-1,0.22+0.45*sw+0.25*mv))}
+  if(e&&ent>0){const k=ent;const mix=(d1,d2)=>d1.lerp(d2,k).normalize();
+    if(e==='oi'){const R='R',sg=-1;mirar(b.ua[R],b.la[R],dir(sg*0.62,0.72,0.12));mirar(b.la[R],b.hand[R],dir(sg*(0.18+(calmo?0.18:0.42)*Math.sin(et*9)),1,0.12))}
+    else if(e==='ajuda'){mirar(b.ua.R,b.la.R,dir(-0.18,1,0.05));mirar(b.la.R,b.hand.R,dir(-0.04,1,0.02));girar(b.head,AX,-0.08*k)}
+    else if(e==='sim'){girar(b.head,AX,(0.12+0.22*Math.max(0,Math.sin(et*8)))*k*amp)}
+    else if(e==='nao'){girar(b.head,AY,0.42*Math.sin(et*7.5)*k*amp)}
+    else if(e==='gostei'){const cl=Math.abs(Math.sin(et*(calmo?6:9)));
+      for(const [L,sg] of [['L',1],['R',-1]]){mirar(b.ua[L],b.la[L],dir(sg*0.35,-0.35,0.85));mirar(b.la[L],b.hand[L],dir(-sg*(0.2+0.5*cl),0.42,0.8))}}
+    else if(e==='pausa'){mirar(b.ua.R,b.la.R,dir(-0.35,-0.35,0.85));mirar(b.la.R,b.hand.R,dir(0.12,1,0.12));
+      mirar(b.ua.L,b.la.L,dir(0.25,0.15,0.95));mirar(b.la.L,b.hand.L,dir(-1,0.02,0.05));girar(b.head,AX,0.08*k)}}}
+
+window.Avatares={PESSOA,ROBOS,ACESSORIOS,PELES,CABELOS,CORES,limpar,sortear,chave,montar,gesto,passo,progresso,arquivos};
+})();

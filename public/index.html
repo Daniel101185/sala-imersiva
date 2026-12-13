@@ -37,6 +37,10 @@ button[aria-pressed=true]{background:#2346d91f;border-color:var(--acc)}
 .row{display:flex;flex-wrap:wrap;gap:8px}
 .sw{width:44px;height:44px;border-radius:50%;padding:0;border:3px solid transparent}
 .sw[aria-pressed=true]{border-color:var(--ink)}
+.sw{width:36px;height:36px;box-shadow:inset 0 0 0 1px #0002}.sw.orig{background:linear-gradient(135deg,#fff 45%,#c0392b 45% 55%,#fff 55%)}
+.chip{min-height:36px;padding:0 11px;font-size:15px;border-radius:18px}.chip[aria-pressed=true]{background:var(--acc);color:#fff;border-color:var(--acc)}
+#lobby .lab{margin:12px 0 5px}
+#lobby .row{gap:6px}
 input[type=text],textarea{width:100%;font-size:16px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:light-dark(#fff,#0f151e)}
 #bottom{position:fixed;left:10px;right:10px;bottom:10px;padding:8px;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 #emotes{display:flex;gap:6px;flex-wrap:wrap}
@@ -50,7 +54,7 @@ input[type=text],textarea{width:100%;font-size:16px;padding:10px 12px;border-rad
 @media (pointer:coarse){#pad{display:grid}}
 #hint{position:fixed;left:50%;top:76px;transform:translateX(-50%);padding:8px 14px;font-size:15px;max-width:calc(100% - 20px);text-align:center}
 #viewer{position:fixed;inset:0;background:#0b1220a6;display:grid;place-items:center;padding:16px}
-#codeBox[hidden],#regChip[hidden],#tintBox[hidden],#viewer[hidden],#lobby[hidden],#people[hidden],#hint[hidden],#vEdit[hidden]{display:none}
+#codeBox[hidden],#regChip[hidden],#pessoaBox[hidden],#roboBox[hidden],#viewer[hidden],#lobby[hidden],#people[hidden],#hint[hidden],#vEdit[hidden]{display:none}
 #viewer .card{width:min(860px,100%);max-height:100%;overflow:auto;padding:22px}
 #viewer h2{font-size:clamp(26px,4vw,40px);line-height:1.1;margin:0 0 12px}
 #vText{font-size:19px;white-space:pre-wrap;margin:12px 0}
@@ -89,13 +93,29 @@ body.lobby #bottom,body.lobby #log,body.lobby #pad{display:none!important}
 
 <section id="lobby" class="card" aria-labelledby="lobbyT">
   <h2 id="lobbyT">Monte seu avatar</h2>
-  <p>Escolha como você quer aparecer para a turma. Dá para trocar depois pelo botão Avatar.</p>
+  <p>Escolha como você quer aparecer para a turma: uma pessoa, com roupa e acessórios, ou um robô. Dá para trocar depois pelo botão Avatar.</p>
   <label class="lab" for="nameIn" style="display:block">Seu nome na sala</label>
   <input id="nameIn" type="text" maxlength="20" autocomplete="nickname" placeholder="Ex.: Ana">
   <div id="codeBox"><label class="lab" for="codeIn" style="display:block">Código de acesso</label><input id="codeIn" type="text" maxlength="7" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Ex.: K7P-3QX"></div>
-  <div class="lab">Personagem</div><div class="row" id="bodyRow"></div>
-  <p class="small" id="bodyDesc" style="margin:8px 0 0"></p>
-  <div id="tintBox"><div class="lab">Cor do corpo</div><div class="row" id="shirtRow"></div></div>
+  <div class="lab">Personagem</div><div class="row" id="tipoRow"></div>
+  <div id="pessoaBox">
+    <div class="lab">Corpo</div><div class="row" id="corpoRow"></div>
+    <div class="lab">Cabelo ou chapéu</div><div class="row" id="cabRow"></div>
+    <div class="lab">Cor do cabelo</div><div class="row" id="hcRow"></div>
+    <div class="lab">Cor da pele</div><div class="row" id="peleRow"></div>
+    <div class="lab">Parte de cima</div><div class="row" id="cimaRow"></div>
+    <div class="lab">Cor da parte de cima</div><div class="row" id="ccRow"></div>
+    <div class="lab">Parte de baixo</div><div class="row" id="baixoRow"></div>
+    <div class="lab">Cor da parte de baixo</div><div class="row" id="lcRow"></div>
+    <div class="lab">Calçado</div><div class="row" id="pesRow"></div>
+    <div class="lab">Acessórios</div><div class="row" id="accRow"></div>
+    <div class="lab">Cor dos acessórios</div><div class="row" id="sRow"></div>
+  </div>
+  <div id="roboBox" hidden>
+    <div class="lab">Modelo</div><div class="row" id="roboRow"></div>
+    <div class="lab">Cor do robô</div><div class="row" id="rcRow"></div>
+  </div>
+  <div class="row" style="margin-top:12px"><button type="button" id="sortBtn">Sortear um visual</button></div>
   <p class="small" id="loadMsg" style="margin:12px 0 0" aria-live="polite"></p>
   <p class="small" id="joinErr" role="alert" style="color:#c0392b;margin:12px 0 0"></p>
   <div class="row" style="margin-top:12px"><button id="enterBtn" class="pri" style="flex:1">Entrar na sala</button></div>
@@ -140,22 +160,20 @@ body.lobby #bottom,body.lobby #log,body.lobby #pad{display:none!important}
 <script src="js/three.min.js"></script>
 <script src="js/GLTFLoader.js"></script>
 <script src="js/SkeletonUtils.js"></script>
+<script src="js/avatares.js"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
 const LS={get(k,d){try{const v=JSON.parse(localStorage.getItem(k));return v==null?d:v}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 const toast=(t,ms=4200)=>{const el=$('#toast');el.textContent=t;clearTimeout(toast.h);toast.h=setTimeout(()=>el.textContent='',ms)};
 
-/* ---------- avatar options ---------- */
-const BODIES=[['estudante','Estudante'],['explorador','Explorador'],['manequim','Manequim'],['robo','Robô']];
-const MODELS={estudante:{file:'Michelle',yaw:Math.PI,head:1.6,fixL:true,d:'Jovem de calça amarela, fones e óculos.'},explorador:{file:'Soldier',yaw:0,head:1.62,d:'Traje de explorador com capacete e visor.'},
- manequim:{file:'Xbot',yaw:Math.PI,head:1.6,tint:/HighLimbs/,d:'Figura humana neutra, sem rosto. Você escolhe a cor.'},robo:{file:'RobotExpressive',yaw:Math.PI,head:1.3,tint:/^Main$/,d:'Robô expressivo, acena e dança. Você escolhe a cor.'}};
+/* ---------- avatar options (catálogo em js/avatares.js) ---------- */
+const A=window.Avatares;
 const SHIRTS=['#2f6fde','#e0553b','#22a06b','#f2b632','#8a5cd6','#e45ca0','#20a4b8','#3a3f4b'];
-const SKINS=['#f3d2b3','#e0ac85','#c68a5e','#8d5a3b','#5c3a24'];
-const ACCS=[['nenhum','Nenhum'],['bone','Boné'],['oculos','Óculos'],['fones','Fones']];
 const EMOTES=[{k:'oi',t:'Oi!',c:'#2f6fde'},{k:'sim',t:'Sim',c:'#22a06b'},{k:'nao',t:'Não',c:'#e0553b'},{k:'ajuda',t:'Preciso de ajuda',c:'#d99a0b'},{k:'pausa',t:'Pausa, por favor',c:'#8a5cd6'},{k:'gostei',t:'Gostei!',c:'#e45ca0'}];
-const cleanCfg=c=>{c=c&&typeof c==='object'?c:{};return{n:String(c.n||'').replace(/[\u0000-\u001f]/g,'').slice(0,20),b:BODIES.some(b=>b[0]===c.b)?c.b:'estudante',s:SHIRTS.includes(c.s)?c.s:SHIRTS[0],k:SKINS.includes(c.k)?c.k:SKINS[1],a:ACCS.some(a=>a[0]===c.a)?c.a:'nenhum'}};
-let cfg=cleanCfg(LS.get('sala.avatar',null));
+const cleanCfg=A.limpar;
+const salvo=LS.get('sala.avatar',null);
+let cfg=salvo?cleanCfg(salvo):A.sortear('');
 const me={x:(Math.random()-0.5)*6,z:1.4+Math.random()*1.6,r:0,pitch:0,say:null,emo:null};
 let calm=LS.get('sala.calm',false), firstPerson=false, inLobby=true, inXR=false;
 
@@ -276,59 +294,41 @@ function labelSprite(text,bg,fg='#fff',big){const c=document.createElement('canv
   g.fillStyle=bg;const x=(512-tw)/2;g.beginPath();g.moveTo(x+24,4);g.arcTo(x+tw,4,x+tw,c.height-4,24);g.arcTo(x+tw,c.height-4,x,c.height-4,24);g.arcTo(x,c.height-4,x,4,24);g.arcTo(x,4,x+tw,4,24);g.fill();
   g.fillStyle=fg;g.textAlign='center';g.textBaseline='middle';lines.forEach((l,i)=>g.fillText(l,256,c.height/2+(i-(lines.length-1)/2)*58));
   const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;const s=new THREE.Sprite(new THREE.SpriteMaterial({map:t,depthTest:false,transparent:true}));s.scale.set(big?2.2:1.5,big?0.69:0.28,1);s.renderOrder=10;return s}
-const MODEL_URL={};for(const k of ['Michelle','Soldier','Xbot','RobotExpressive'])MODEL_URL[k]='models/'+k+'.glb';
-const gl=new THREE.GLTFLoader(),glb={},prog={};
-const loadGLB=n=>glb[n]||(glb[n]=new Promise((ok,bad)=>gl.load(MODEL_URL[n],ok,x=>{if(x.total){prog[n]=x.loaded/x.total;showLoad()}},bad)));
-function showLoad(){const f=MODELS[cfg.b].file,need=cfg.b==='estudante'?[f,'Xbot']:[f];const v=need.map(n=>prog[n]==null?0:prog[n]);const pc=Math.round(v.reduce((x,y)=>x+y,0)/v.length*100);$('#loadMsg').textContent=myAv&&myAv.userData.ready?'':'Carregando personagem… '+pc+'%'}
-function retarget(clip,src,tgt){const c=clip.clone(),out=[],q=new THREE.Quaternion();for(const t of c.tracks){const [bn,prop]=t.name.split('.');if(prop!=='quaternion')continue;const sb=src.getObjectByName(bn),tb=tgt.getObjectByName(bn);if(!sb||!tb)continue;
-  const sr=sb.quaternion.clone().invert(),tr=tb.quaternion.clone(),v=t.values.slice();for(let i=0;i<v.length;i+=4){q.fromArray(v,i).premultiply(sr).premultiply(tr).toArray(v,i)}out.push(new THREE.QuaternionKeyframeTrack(t.name,t.times,v))}c.tracks=out;return c}
-const clipCache={};
-function getClips(b){return clipCache[b]||(clipCache[b]=(async()=>{const A=(g,n)=>g.animations.find(x=>x.name===n);
-  if(b==='robo'){const r=await loadGLB('RobotExpressive');return{idle:A(r,'Idle'),walk:A(r,'Walking'),sim:A(r,'Yes'),nao:A(r,'No'),oi:A(r,'Wave'),ajuda:A(r,'Wave'),gostei:A(r,'ThumbsUp'),pausa:A(r,'Sitting')}}
-  const [xb,mi]=await Promise.all([loadGLB('Xbot'),b==='manequim'?null:loadGLB('Michelle')]);
-  if(b==='manequim')return{idle:A(xb,'idle'),walk:A(xb,'walk'),sim:A(xb,'agree'),nao:A(xb,'headShake'),pausa:A(xb,'sad_pose')};
-  if(b==='estudante')return{idle:retarget(A(xb,'idle'),xb.scene,mi.scene),walk:retarget(A(xb,'walk'),xb.scene,mi.scene),sim:retarget(A(xb,'agree'),xb.scene,mi.scene),nao:retarget(A(xb,'headShake'),xb.scene,mi.scene),gostei:A(mi,'SambaDance')};
-  const so=await loadGLB('Soldier');return{idle:A(so,'Idle'),walk:A(so,'Walk'),sim:retarget(A(xb,'agree'),xb.scene,so.scene),nao:retarget(A(xb,'headShake'),xb.scene,so.scene)}})())}
+function showLoad(){const u=(pendingAv||myAv).userData;$('#loadMsg').textContent=u.ready?(u.err?'Não foi possível carregar este personagem; você aparece como silhueta.':''):'Carregando personagem… '+Math.round(A.progresso(cfg)*100)+'%'}
 function makeAvatar(c,isMe){const g=new THREE.Group();
   const ph=new THREE.Group(),pm=new THREE.MeshLambertMaterial({color:c.s,transparent:true,opacity:0.5});const b1=new THREE.Mesh(new THREE.CylinderGeometry(0.22,0.26,1.3,16),pm);b1.position.y=0.65;const b2=new THREE.Mesh(new THREE.SphereGeometry(0.2,16,12),pm);b2.position.y=1.55;ph.add(b1,b2);g.add(ph);
   const sh=new THREE.Mesh(new THREE.CircleGeometry(0.42,24),new THREE.MeshBasicMaterial({color:'#000',transparent:true,opacity:0.18}));sh.rotation.x=-Math.PI/2;sh.position.y=0.012;g.add(sh);
   const label=labelSprite(isMe?(c.n?c.n+' (você)':'Você'):(c.n||'Colega'),isMe?'#2346d9':'#16202e');label.position.y=2.08;g.add(label);
-  g.userData={ph,bubble:null,bubbleUntil:0,ready:false,mixer:null,acts:{},cur:null,emote:null,emoteUntil:0,wave:0,raise:0,mats:[],fade:1};
-  buildModel(g,c,isMe);return g}
-async function buildModel(g,c,isMe){const u=g.userData,def=MODELS[c.b];
-  try{const [gltf,clips]=await Promise.all([loadGLB(def.file),getClips(c.b)]);if(u.dead)return;
-    const o=THREE.SkeletonUtils.clone(gltf.scene);o.rotation.y=def.yaw;
-    o.traverse(m=>{if(m.isMesh){m.frustumCulled=false;m.material=m.material.clone();if(def.tint&&def.tint.test(m.material.name))m.material.color.set(c.s);u.mats.push(m.material)}});
-    const mx=new THREE.AnimationMixer(o);for(const k in clips)if(clips[k])u.acts[k]=mx.clipAction(clips[k]);
-    u.acts.idle.play();u.cur='idle';mx.update(0);o.updateMatrixWorld(true);
-    const hd=o.getObjectByName('mixamorigHead')||o.getObjectByName('Head');const v=new THREE.Vector3();hd.getWorldPosition(v);o.scale.multiplyScalar(def.head/Math.max(0.01,v.y));
-    const B=n=>o.getObjectByName('mixamorig'+n);u.bones=B('RightArm')?{arm:B('RightArm'),fore:B('RightForeArm'),hand:B('RightHand'),larm:B('LeftArm'),lfore:B('LeftForeArm'),lhand:B('LeftHand')}:null;u.fixL=!!def.fixL;
-    u.model=o;u.mixer=mx;g.remove(u.ph);g.add(o);u.ready=true;if(isMe)showLoad()}
-  catch(e){if(isMe)$('#loadMsg').textContent='Não foi possível carregar este personagem; você aparece como silhueta.'}}
-const tv1=new THREE.Vector3(),tv2=new THREE.Vector3(),tq=new THREE.Quaternion(),tq2=new THREE.Quaternion(),tq3=new THREE.Quaternion();
-function aim(bone,child,dir){bone.getWorldPosition(tv1);child.getWorldPosition(tv2);tv2.sub(tv1).normalize();tq.setFromUnitVectors(tv2,dir);bone.getWorldQuaternion(tq2);tq.multiply(tq2);bone.parent.getWorldQuaternion(tq2);bone.quaternion.copy(tq2.invert().multiply(tq));bone.updateMatrixWorld(true)}
-function playEmote(av,k){const u=av.userData;if(!u.ready)return;const now=performance.now();const a=u.acts[k];
-  if(a&&!(k==='ajuda'&&u.bones)){if(u.emote&&u.emote!==a)u.emote.fadeOut(0.25);a.reset().setLoop(THREE.LoopRepeat,Infinity).fadeIn(0.25).play();u.emote=a;u.emoteUntil=now+Math.min(4000,Math.max(1800,a.getClip().duration*1000));if(u.cur)u.acts[u.cur].fadeOut(0.25);u.cur=null;return}
-  if(k==='oi'&&u.bones)u.wave=now+2200;if(k==='ajuda'&&u.bones)u.raise=now+4500}
-function stepAvatar(av,moving,dt,now){const u=av.userData;if(!u.ready)return;
-  if(u.emote&&now>u.emoteUntil){u.emote.fadeOut(0.3);u.emote=null}
-  if(!u.emote){const want=moving&&u.acts.walk?'walk':'idle';if(want!==u.cur){if(u.cur)u.acts[u.cur].fadeOut(0.25);u.acts[want].reset().fadeIn(0.25).play();u.cur=want}}
-  u.mixer.update(calm?dt*0.85:dt);
-  if(u.fixL&&!u.emote&&u.bones){u.model.updateMatrixWorld(true);av.getWorldQuaternion(tq3);const w=u.acts.walk,ph=u.cur==='walk'&&w?Math.sin(w.time/w.getClip().duration*Math.PI*2):0;
-    aim(u.bones.larm,u.bones.lfore,tv1.set(-0.2,-0.97,0.3*ph).applyQuaternion(tq3).normalize().clone());aim(u.bones.lfore,u.bones.lhand,tv1.set(-0.1,-0.95,-0.25+0.2*ph).applyQuaternion(tq3).normalize().clone())}
-  if(u.bones&&(now<u.wave||now<u.raise)){u.model.updateMatrixWorld(true);av.getWorldQuaternion(tq3);const t=now/1000;
-    if(now<u.wave){aim(u.bones.arm,u.bones.fore,tv1.set(0.55,0.83,0).applyQuaternion(tq3).normalize().clone());aim(u.bones.fore,u.bones.hand,tv1.set(0.25+(calm?0.15:0.4)*Math.sin(t*9),1,-0.1).applyQuaternion(tq3).normalize().clone())}
-    else{aim(u.bones.arm,u.bones.fore,tv1.set(0.22,0.97,0).applyQuaternion(tq3).normalize().clone());aim(u.bones.fore,u.bones.hand,tv1.set(0.05,1,0).applyQuaternion(tq3).normalize().clone())}}}
+  g.userData={ph,bubble:null,bubbleUntil:0,ready:false,av:null,mats:[],fade:1};
+  g.userData.done=buildModel(g,c);return g}
+async function buildModel(g,c){const u=g.userData;
+  try{const r=await A.montar(c);if(u.dead)return;u.av=r;u.mats=r.mats;g.remove(u.ph);g.add(r.model);u.ready=true}
+  catch(e){console.warn(e);u.ready=true;u.err=true}}
+function dropAvatar(av){const u=av.userData;u.dead=true;scene.remove(av);for(const m of u.mats)m.dispose()}
+function playEmote(av,k){const u=av.userData;if(u.av)A.gesto(u.av,k)}
+function stepAvatar(av,moving,dt,now){const u=av.userData;if(u.av)A.passo(u.av,moving,dt,now,calm)}
 function setFade(av,f){const u=av.userData;if(u.fade===f)return;u.fade=f;for(const m of u.mats){m.transparent=f<1;m.opacity=f;m.depthWrite=f===1}}
 function showBubble(av,text,color){const u=av.userData;if(u.bubble){av.remove(u.bubble);u.bubble.material.map.dispose()}const b=labelSprite(text,color,'#fff',true);b.position.y=2.6;av.add(b);u.bubble=b;u.bubbleUntil=performance.now()+7000}
-let myAv=makeAvatar(cfg,true);scene.add(myAv);
-function rebuildMe(){myAv.userData.dead=true;scene.remove(myAv);myAv=makeAvatar(cfg,true);scene.add(myAv);showLoad()}
+let pendingAv=null,myAv=makeAvatar(cfg,true);scene.add(myAv);myAv.userData.done.then(showLoad);
+/* troca o próprio avatar sem piscar: o novo só aparece quando terminar de carregar */
+function rebuildMe(){if(pendingAv)dropAvatar(pendingAv);const n=makeAvatar(cfg,true);n.visible=false;scene.add(n);pendingAv=n;showLoad();
+  n.userData.done.then(()=>{if(pendingAv!==n)return;pendingAv=null;const old=myAv;myAv=n;n.visible=true;n.position.copy(old.position);n.rotation.y=old.rotation.y;if(old.userData.bubble){const b=old.userData.bubble;old.remove(b);n.add(b);n.userData.bubble=b;n.userData.bubbleUntil=old.userData.bubbleUntil;old.userData.bubble=null}dropAvatar(old);showLoad()})}
 
 /* ---------- lobby ---------- */
-function swatches(el,list,key,isColor){el.innerHTML='';list.forEach(it=>{const v=isColor?it:it[0];const b=document.createElement('button');b.type='button';
-  if(isColor){b.className='sw';b.style.background=v;b.setAttribute('aria-label','Cor '+v)}else b.textContent=it[1];
-  b.setAttribute('aria-pressed',cfg[key]===v);b.onclick=()=>{cfg[key]=v;LS.set('sala.avatar',cfg);rebuildMe();renderLobby()};el.appendChild(b)})}
-function renderLobby(){swatches($('#bodyRow'),BODIES,'b');swatches($('#shirtRow'),SHIRTS,'s',true);$('#tintBox').hidden=!MODELS[cfg.b].tint;$('#bodyDesc').textContent=MODELS[cfg.b].d;if(document.activeElement!==$('#nameIn'))$('#nameIn').value=cfg.n;showLoad()}
+function setCfg(k,v){cfg[k]=v;cfg=cleanCfg(cfg);LS.set('sala.avatar',cfg);rebuildMe();renderLobby()}
+function chips(el,list,key){el.innerHTML='';list.forEach(([v,t])=>{const b=document.createElement('button');b.type='button';b.className='chip';b.textContent=t;b.setAttribute('aria-pressed',cfg[key]===v);b.onclick=()=>setCfg(key,v);el.appendChild(b)})}
+function colors(el,list,key,original,nome){el.innerHTML='';const all=original?['',...list]:list;all.forEach(v=>{const b=document.createElement('button');b.type='button';b.className='sw'+(v?'':' orig');if(v)b.style.background=v;
+  b.setAttribute('aria-label',v?nome+' '+v:nome+' original');b.title=v?'':'Cor original';b.setAttribute('aria-pressed',cfg[key]===v);b.onclick=()=>setCfg(key,v);el.appendChild(b)})}
+function renderLobby(){const P=A.PESSOA[cfg.g];
+  chips($('#tipoRow'),[['p','Pessoa'],['r','Robô']],'t');$('#pessoaBox').hidden=cfg.t!=='p';$('#roboBox').hidden=cfg.t!=='r';
+  if(cfg.t==='p'){chips($('#corpoRow'),[['m','Masculino'],['f','Feminino']],'g');chips($('#cabRow'),P.cabeca.map(x=>[x[0],x[1]]),'h');colors($('#hcRow'),A.CABELOS,'hc',true,'Cabelo');colors($('#peleRow'),A.PELES,'k',false,'Pele');
+    chips($('#cimaRow'),P.cima,'c');colors($('#ccRow'),A.CORES,'cc',true,'Parte de cima');chips($('#baixoRow'),P.baixo,'l');colors($('#lcRow'),A.CORES,'lc',true,'Parte de baixo');chips($('#pesRow'),P.pes,'f');
+    const set=new Set(cfg.a?cfg.a.split('+'):[]);const el=$('#accRow');el.innerHTML='';A.ACESSORIOS.forEach(([v,t])=>{const b=document.createElement('button');b.type='button';b.className='chip';b.textContent=t;b.setAttribute('aria-pressed',set.has(v));
+      b.onclick=()=>{set.has(v)?set.delete(v):set.add(v);if(v==='oculos')set.delete('escuros');if(v==='escuros')set.delete('oculos');setCfg('a',[...set].join('+'))};el.appendChild(b)});
+    colors($('#sRow'),A.CORES,'s',false,'Acessórios')}
+  else{chips($('#roboRow'),A.ROBOS.map(r=>[r.id,r.nome]),'rb');colors($('#rcRow'),A.CORES,'rc',true,'Robô')}
+  if(document.activeElement!==$('#nameIn'))$('#nameIn').value=cfg.n;showLoad()}
+$('#sortBtn').onclick=()=>{const n=cfg.n,t=cfg.t;cfg=A.sortear(n);if(t==='r'){cfg.t='r';cfg.rb=A.ROBOS[Math.floor(Math.random()*A.ROBOS.length)].id;cfg.rc=Math.random()<0.5?'':A.CORES[Math.floor(Math.random()*A.CORES.length)]}LS.set('sala.avatar',cfg);rebuildMe();renderLobby()};
 $('#nameIn').addEventListener('change',()=>{cfg.n=$('#nameIn').value.trim().slice(0,20);LS.set('sala.avatar',cfg);rebuildMe()});
 function openLobby(){inLobby=true;document.body.classList.add('lobby');$('#lobby').hidden=false;renderLobby()}
 let token=null;try{token=sessionStorage.getItem('sala.token')}catch(e){}
@@ -410,15 +410,15 @@ let ws=null,wantConn=false,retry=0,lastSent=0,lastKey='';const peers=new Map();
 const room={presence(p){if(ws&&ws.readyState===1)ws.send(JSON.stringify({t:'p',av:p.av}));return Promise.resolve()}};
 const num=(v,lo,hi)=>{v=+v;return Number.isFinite(v)?Math.max(lo,Math.min(hi,v)):0};
 function sendPresence(force){if(!ws||ws.readyState!==1||inLobby)return;const now=performance.now();if(!force&&now-lastSent<110)return;
-  const av={n:cfg.n,b:cfg.b,s:cfg.s,k:cfg.k,a:cfg.a,x:+me.x.toFixed(2),z:+me.z.toFixed(2),r:+me.r.toFixed(2),say:me.say,emo:me.emo};const key=JSON.stringify(av);if(key===lastKey)return;lastKey=key;lastSent=now;room.presence({av}).catch(()=>{})}
+  const av={n:cfg.n,t:cfg.t,g:cfg.g,h:cfg.h,c:cfg.c,l:cfg.l,f:cfg.f,k:cfg.k,hc:cfg.hc,cc:cfg.cc,lc:cfg.lc,a:cfg.a,rb:cfg.rb,s:cfg.s,rc:cfg.rc,x:+me.x.toFixed(2),z:+me.z.toFixed(2),r:+me.r.toFixed(2),say:me.say,emo:me.emo};const key=JSON.stringify(av);if(key===lastKey)return;lastKey=key;lastSent=now;room.presence({av}).catch(()=>{})}
 function upsertPeer(p){if(p.isMe&&p.sameTab)return;const a=p.presence&&p.presence.av;if(!a||typeof a!=='object'){removePeer(p.peer);return}
-  const c=cleanCfg(a),key=[c.n,c.b,c.s,c.k,c.a].join('|');let e=peers.get(p.peer);
-  if(!e||e.key!==key){if(e){e.g.userData.dead=true;scene.remove(e.g)}const g=makeAvatar(c,false);scene.add(g);e=Object.assign(e||{sayTs:0,emoTs:0,first:true},{g,key,c});peers.set(p.peer,e)}
+  const c=cleanCfg(a),key=c.n+'|'+A.chave(c);let e=peers.get(p.peer);
+  if(!e||e.key!==key){if(e)dropAvatar(e.g);const g=makeAvatar(c,false);scene.add(g);e=Object.assign(e||{sayTs:0,emoTs:0,first:true},{g,key,c});peers.set(p.peer,e)}
   e.tx=num(a.x,-W/2,W/2);e.tz=num(a.z,-D/2,D/2);e.tr=num(a.r,-1e4,1e4);if(e.first){e.g.position.set(e.tx,0,e.tz);e.g.rotation.y=e.tr;e.first=false}
   const fresh=ts=>typeof ts==='number'&&Math.abs(Date.now()-ts)<9000;
   if(a.say&&typeof a.say==='object'&&a.say.ts!==e.sayTs){e.sayTs=a.say.ts;const t=String(a.say.t||'').slice(0,120);if(t&&fresh(a.say.ts)){showBubble(e.g,t,'#16202e');addLog(c.n||'Colega',t)}}
   if(a.emo&&typeof a.emo==='object'&&a.emo.ts!==e.emoTs){e.emoTs=a.emo.ts;const em=EMOTES.find(x=>x.k===a.emo.k);if(em&&fresh(a.emo.ts)){showBubble(e.g,em.t,em.c);playEmote(e.g,em.k);addLog(c.n||'Colega',em.t)}}}
-function removePeer(id){const e=peers.get(id);if(e){e.g.userData.dead=true;scene.remove(e.g);peers.delete(id)}}
+function removePeer(id){const e=peers.get(id);if(e){dropAvatar(e.g);peers.delete(id)}}
 function renderPeople(){const ul=$('#peopleList');ul.innerHTML='';
   const row=(color,text)=>{const li=document.createElement('li');li.innerHTML='<b></b><span></span>';li.querySelector('b').style.background=color;li.querySelector('span').textContent=text;ul.appendChild(li)};
   row(cfg.s,(cfg.n||'Você')+' (você)');for(const e of peers.values())row(e.c.s,e.c.n||'Colega');

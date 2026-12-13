@@ -13,7 +13,9 @@ Sala de aula em 3D no navegador (three.js r128) com avatares animados, presença
 - `server.js`: Node 22, Express, WebSocket (`ws`), SQLite nativo (`node:sqlite`). Sessões assinadas por HMAC; professor entra com `SENHA_PROFESSOR`; alunos entram com código de acesso gerado no painel (`/professor`), sem dados pessoais.
 - `public/index.html`: a sala. `public/professor.html`: painel do professor.
 - `instalar.sh` (instala num Ubuntu novo), `atualizar.sh`, `docker-compose.yml`, `Caddyfile`.
-- Modelos 3D (Michelle, Soldier, Xbot do Mixamo; RobotExpressive CC0) não ficam no repositório: `scripts/baixar-modelos.sh` baixa do repositório do three.js na instalação.
+- `public/js/avatares.js`: catálogo e montagem dos avatares. Pessoas juntam cabeça, parte de cima, parte de baixo e calçado de roupas diferentes do mesmo pacote (Quaternius, CC0) sobre um esqueleto só; cores de pele, cabelo e roupa; acessórios em geometria simples presos aos ossos. Os modelos de pessoa vêm sem animação: andar e gestos são calculados no código. Robôs (Animated Mech Pack e RobotExpressive, CC0) usam as animações próprias.
+- Modelos ficam no repositório, em `public/models/pessoas` e `public/models/robos` (licenças em `public/models/LICENCAS.md`). `scripts/baixar-modelos.sh` só apaga os antigos do Mixamo.
+- Na presença, o campo do robô é `rb` (o `r` é a rotação).
 - Especificação completa: https://claude.ai/artifact/PsQgiRzatSEF5narksQ2Ei
 - Protótipo original no Claude: artefato 633ce96c-a944-4e75-84d8-2d30c1da876d
 
@@ -21,7 +23,7 @@ Sala de aula em 3D no navegador (three.js r128) com avatares animados, presença
 
 - Etapa 1 pronta e instalada em 12/12/2026 numa VPS Hostinger KVM 1 (Ubuntu 24.04, Campinas, IP 189.11.176.91), no domínio https://salaimersiva.com.br (Registro.br, registro A na raiz). Contrato da VPS e domínio vencem em dezembro de 2028; a VPS renova sozinha.
 - Etapa 2a pronta: sala 30×20 m, oito painéis (p1–p8), slides em PDF com página sincronizada (POST /api/paineis/:id/pagina).
-- Etapas seguintes: (2b) segundo ambiente de convivência; (3) avatares CC0 personalizáveis, substituindo os do Mixamo; (4) registro de posição para análise de proximidade. Voz foi descartada: os alunos ficam no mesmo laboratório, sem fone nem microfone, e conversam presencialmente; a interação no jogo é por texto e reações.
+- Etapas seguintes: (2b) segundo ambiente de convivência; (3) avatares CC0 personalizáveis: pronta em 13/12/2026; (4) registro de posição para análise de proximidade. Voz foi descartada: os alunos ficam no mesmo laboratório, sem fone nem microfone, e conversam presencialmente; a interação no jogo é por texto e reações.
 
 ## Regras
 

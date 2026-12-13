@@ -1,6 +1,6 @@
 # Sala Imersiva
 
-Sala de aula em 3D no navegador: os alunos escolhem um avatar e se veem andando em tempo real, conversam por chat e reações, e o professor edita oito painéis com texto, imagem, vídeo e slides em PDF. Funciona no computador, no celular e no navegador do Meta Quest.
+Sala de aula em 3D no navegador: os alunos montam um avatar (pessoa com roupa, cabelo e acessórios trocáveis, ou robô) e se veem andando em tempo real, conversam por chat e reações, e o professor edita oito painéis com texto, imagem, vídeo e slides em PDF. Funciona no computador, no celular e no navegador do Meta Quest.
 
 Desenvolvida com auxílio de IA (Claude, da Anthropic) para pesquisa de doutorado sobre mediação docente em ambientes de realidade virtual imersiva com estudantes com TEA.
 
@@ -80,6 +80,7 @@ Trocar a senha do professor: edite a linha `SENHA_PROFESSOR` do arquivo `/opt/sa
 ## Créditos e licenças
 
 - Código: licença MIT.
-- three.js (MIT). Personagens baixados do repositório de exemplos do three.js durante a instalação: RobotExpressive, de Tomás Laulhé (Quaternius), CC0; Soldier, Xbot e Michelle, do Mixamo (Adobe), a serem substituídos por modelos CC0 numa próxima versão.
+- three.js (MIT).
+- Personagens: pacotes Ultimate Modular Men, Ultimate Modular Women e Animated Mech, de Quaternius, e RobotExpressive, de Tomás Laulhé (Quaternius), todos CC0 (domínio público). Detalhes em `public/models/LICENCAS.md`.
 - Fonte Atkinson Hyperlegible (Braille Institute, licença OFL).
 - pdf.js 3.11.174 (Mozilla, licença Apache 2.0), para mostrar slides em PDF.
