@@ -190,7 +190,7 @@ body.temAjuda #rotina{top:auto;bottom:150px}
   <button data-k="l" aria-label="Virar à esquerda">◀</button><button data-k="b" aria-label="Andar para trás">▼</button><button data-k="r" aria-label="Virar à direita">▶</button>
 </div>
 
-<section id="caa" class="card" hidden aria-label="Cartões de comunicação"><div id="caaTabs" role="group" aria-label="Grupos de cartões"></div><div id="caaGrid"></div></section>
+<section id="caa" class="card" hidden aria-label="Cartões de comunicação"><div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start"><div id="caaTabs" role="group" aria-label="Grupos de cartões"></div><button type="button" id="caaX">Fechar</button></div><div id="caaGrid"></div></section>
 <footer id="bottom" class="card">
   <span id="alvoChip" hidden>Falando com <b id="alvoNome"></b><button id="alvoX" aria-label="Falar com a turma toda">✕</button></span>
   <button id="caaBtn" aria-expanded="false" class="pri">Cartões</button>
@@ -496,7 +496,10 @@ function levantar(){if(!me.st)return;me.st=null;if(myAv.userData.av)A.sentar(myA
 /* depois do clique, o botão perde o foco para a barra de espaço voltar a pular */
 $('#pularBtn').onclick=e=>{pular();e.currentTarget.blur()};$('#sentarBtn').onclick=e=>{sentar();e.currentTarget.blur()};$('#acenarBtn').onclick=e=>{acenar();e.currentTarget.blur()};
 addEventListener('keydown',e=>{if(e.repeat||e.target.closest('input,textarea,button,select')||!$('#viewer').hidden||!$('#quadro').hidden||inLobby)return;if(e.code==='Space'){e.preventDefault();pular()}else if(e.key.toLowerCase()==='c')sentar()});
-$('#caaBtn').onclick=()=>{const h=$('#caa').hidden;$('#caa').hidden=!h;$('#caaBtn').setAttribute('aria-expanded',h);if(h)renderCaa()};
+/* o painel de cartões fica sempre acima da barra de baixo, que pode ocupar duas linhas em telas menores */
+function posCaa(){$('#caa').style.bottom=($('#bottom').offsetHeight+18)+'px'}addEventListener('resize',posCaa);
+function toggleCaa(abrir){$('#caa').hidden=!abrir;$('#caaBtn').setAttribute('aria-expanded',abrir);if(abrir){posCaa();renderCaa()}}
+$('#caaBtn').onclick=()=>toggleCaa($('#caa').hidden);$('#caaX').onclick=()=>toggleCaa(false);
 function addLog(name,text,mine){const d=document.createElement('div');const s=document.createElement('span');s.textContent=name+(mine?' (você)':'')+': ';d.append(s,document.createTextNode(text));const L=$('#log');L.appendChild(d);while(L.children.length>40)L.firstChild.remove();L.scrollTop=L.scrollHeight}
 
 /* ---------- panel viewer / editor ---------- */
