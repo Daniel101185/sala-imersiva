@@ -54,7 +54,7 @@ input[type=text],textarea{width:100%;font-size:16px;padding:10px 12px;border-rad
 @media (pointer:coarse){#pad{display:grid}}
 #hint{position:fixed;left:50%;top:var(--topH,76px);transform:translateX(-50%);padding:8px 14px;font-size:15px;max-width:calc(100% - 20px);text-align:center}
 #viewer{position:fixed;inset:0;background:#0b1220a6;display:grid;place-items:center;padding:16px}
-#codeBox[hidden],#regChip[hidden],#pessoaBox[hidden],#roboBox[hidden],#viewer[hidden],#lobby[hidden],#people[hidden],#hint[hidden],#vEdit[hidden]{display:none}
+#codeBox[hidden],#regChip[hidden],#pessoaBox[hidden],#roboBox[hidden],#realBox[hidden],#viewer[hidden],#lobby[hidden],#people[hidden],#hint[hidden],#vEdit[hidden]{display:none}
 #viewer .card{width:min(860px,100%);max-height:100%;overflow:auto;padding:22px}
 #viewer h2{font-size:clamp(26px,4vw,40px);line-height:1.1;margin:0 0 12px}
 #vText{font-size:19px;white-space:pre-wrap;margin:12px 0}
@@ -154,7 +154,7 @@ body.temAjuda #rotina{top:auto;bottom:150px}
 
 <section id="lobby" class="card" aria-labelledby="lobbyT">
   <h2 id="lobbyT">Monte seu avatar</h2>
-  <p id="lobbyP">Escolha como você quer aparecer para a turma: uma pessoa, com roupa e acessórios, ou um robô. A sala guarda o seu visual junto com o seu código.</p>
+  <p id="lobbyP">Escolha como você quer aparecer para a turma: uma pessoa que você monta, uma pessoa realista ou um robô. A sala guarda o seu visual junto com o seu código.</p>
   <label class="lab" for="nameIn" style="display:block">Seu nome na sala</label>
   <input id="nameIn" type="text" maxlength="20" autocomplete="nickname" placeholder="Ex.: Ana">
   <div id="codeBox"><label class="lab" for="codeIn" style="display:block">Código de acesso</label><input id="codeIn" type="text" maxlength="7" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Ex.: K7P-3QX"></div>
@@ -173,8 +173,13 @@ body.temAjuda #rotina{top:auto;bottom:150px}
     <div class="lab">Acessórios</div><div class="row" id="accRow"></div>
     <div class="lab">Cor dos acessórios</div><div class="row" id="sRow"></div>
   </div>
+  <div id="realBox" hidden>
+    <div class="lab">Aparência</div><div class="row" id="realRow"></div>
+    <p class="small">Estes personagens vêm prontos: não dá para trocar a roupa nem as cores.</p>
+  </div>
   <div id="roboBox" hidden>
-    <div class="lab">Modelo</div><div class="row" id="roboRow"></div>
+    <div class="lab">Robozinhos</div><div class="row" id="roboRow"></div>
+    <div class="lab">Robôs grandes</div><div class="row" id="roboRow2"></div>
     <div class="lab">Cor do robô</div><div class="row" id="rcRow"></div>
   </div>
   <div class="row" style="margin-top:12px"><button type="button" id="sortBtn">Sortear um visual</button></div>
@@ -230,6 +235,7 @@ body.temAjuda #rotina{top:auto;bottom:150px}
 <script src="js/three.min.js"></script>
 <script src="js/GLTFLoader.js"></script>
 <script src="js/SkeletonUtils.js"></script>
+<script src="js/robozinhos.js"></script>
 <script src="js/avatares.js"></script>
 <script src="js/cartoes.js"></script>
 <script>
@@ -259,7 +265,14 @@ const scene=new THREE.Scene();
 const camera=new THREE.PerspectiveCamera(62,1,0.05,120);
 const rig=new THREE.Group();rig.add(camera);scene.add(rig);
 const hemi=new THREE.HemisphereLight(0xffffff,0x8090a0,1.0);scene.add(hemi);
-const sun=new THREE.DirectionalLight(0xffffff,0.55);sun.position.set(-6,10,4);scene.add(sun);
+const sun=new THREE.DirectionalLight(0xfff6e8,0.55);sun.position.set(-6,12,5);scene.add(sun);
+/* sombras da sala inteira e reflexo suave do ambiente nos personagens */
+renderer.shadowMap.type=THREE.PCFSoftShadowMap;sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.bias=-0.0006;sun.shadow.normalBias=0.03;sun.shadow.radius=3;Object.assign(sun.shadow.camera,{left:-17,right:17,top:13,bottom:-13,near:1,far:40});
+{const es=new THREE.Scene();es.background=new THREE.Color(0.75,0.8,0.88);const cx=(c,i,x,y,z,w,h,d)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshBasicMaterial({color:new THREE.Color(c).multiplyScalar(i)}));m.position.set(x,y,z);es.add(m)};
+ cx('#ffffff',3,0,5,0,6,0.2,3);cx('#fff2dc',2.2,-6,2,3,0.2,3,4);cx('#8d98a6',0.6,0,-3,0,20,0.2,20);const pm=new THREE.PMREMGenerator(renderer);scene.environment=pm.fromScene(es,0.03).texture;pm.dispose()}
+/* qualidade: 2 = sombras e tela nítida, 1 = sombras com tela mais leve, 0 = sem sombras. Cai sozinha se o computador não acompanhar. */
+let qual=2,quaisAv=()=>[];
+function setQual(q){qual=q;const on=q>0;renderer.setPixelRatio(q===2?Math.min(devicePixelRatio,2):1);if(renderer.shadowMap.enabled!==on){renderer.shadowMap.enabled=on;scene.traverse(o=>{if(o.material)[].concat(o.material).forEach(m=>{m.needsUpdate=true})})}for(const g of quaisAv())if(g.userData.sh)g.userData.sh.material.opacity=on?0.035:0.18;resize()}
 const M=(c,o={})=>new THREE.MeshLambertMaterial(Object.assign({color:c},o));
 const W=30,D=20,H=4.6;
 
@@ -373,6 +386,8 @@ function setMedia(p){const d=p.data,key=d.media?d.kind+':'+d.media:'';
   drawPanel(p)}
 document.fonts&&document.fonts.ready.then(()=>PANELS.forEach(drawPanel));
 
+/* móveis fazem e recebem sombra; teto, luzes, painéis e etiquetas não */
+scene.traverse(o=>{if(!o.isMesh||o===ceil||!o.material.isMeshLambertMaterial)return;o.receiveShadow=true;const t=o.geometry.type;if(t!=='PlaneGeometry'&&t!=='CircleGeometry')o.castShadow=true});
 /* ---------- avatars ---------- */
 function labelSprite(text,bg,fg='#fff',big){const c=document.createElement('canvas');c.width=512;let g=c.getContext('2d');
   g.font=`700 ${big?54:44}px "Atkinson Hyperlegible", sans-serif`;let lines=big?wrap(g,text,460):[text];if(lines.length>3){lines=lines.slice(0,3);lines[2]=lines[2].replace(/\s*\S*$/,'')+'…'}
@@ -383,15 +398,15 @@ function labelSprite(text,bg,fg='#fff',big){const c=document.createElement('canv
 function showLoad(){const u=(pendingAv||myAv).userData;$('#loadMsg').textContent=u.ready?(u.err?'Não foi possível carregar este personagem; você aparece como silhueta.':''):'Carregando personagem… '+Math.round(A.progresso(cfg)*100)+'%'}
 function makeAvatar(c,isMe){const g=new THREE.Group();
   const ph=new THREE.Group(),pm=new THREE.MeshLambertMaterial({color:c.s,transparent:true,opacity:0.5});const b1=new THREE.Mesh(new THREE.CylinderGeometry(0.22,0.26,1.3,16),pm);b1.position.y=0.65;const b2=new THREE.Mesh(new THREE.SphereGeometry(0.2,16,12),pm);b2.position.y=1.55;ph.add(b1,b2);g.add(ph);
-  const sh=new THREE.Mesh(new THREE.CircleGeometry(0.42,24),new THREE.MeshBasicMaterial({color:'#000',transparent:true,opacity:0.18}));sh.rotation.x=-Math.PI/2;sh.position.y=0.012;g.add(sh);
+  const sh=new THREE.Mesh(new THREE.CircleGeometry(0.42,24),new THREE.MeshBasicMaterial({color:'#000',transparent:true,opacity:0.18}));sh.rotation.x=-Math.PI/2;sh.position.y=0.022;sh.material.opacity=qual>0?0.035:0.18;g.add(sh);
   const label=labelSprite(isMe?(c.n?c.n+' (você)':'Você'):(c.n||'Colega'),isMe?'#2346d9':'#16202e');label.position.y=2.08;g.add(label);g.userData0={label,isMe,c};
   const hit=new THREE.Mesh(new THREE.CylinderGeometry(0.45,0.45,1.9,10),new THREE.MeshBasicMaterial({visible:false}));hit.position.y=0.95;g.add(hit);
-  g.userData={ph,hit,label:g.userData0.label,isMe,nome:c.n,bubble:null,bubbleUntil:0,ready:false,av:null,mats:[],fade:1};
+  g.userData={ph,hit,sh,topo:1.7,label:g.userData0.label,isMe,nome:c.n,bubble:null,bubbleUntil:0,ready:false,av:null,mats:[],fade:1};
   g.userData.done=buildModel(g,c);return g}
 async function buildModel(g,c){const u=g.userData;
-  try{const r=await A.montar(c);if(u.dead)return;u.av=r;u.mats=r.mats;g.remove(u.ph);g.add(r.model);u.ready=true;if(g.userData.sentaH!=null)A.sentar(r,g.userData.sentaH)}
+  try{const r=await A.montar(c);if(u.dead)return;u.av=r;u.mats=r.mats;for(const m of r.mats)m.envMapIntensity=0.5;u.topo=r.alto||1.7;u.label.position.y=u.topo+0.36;g.remove(u.ph);g.add(r.model);u.ready=true;if(g.userData.sentaH!=null)A.sentar(r,g.userData.sentaH)}
   catch(e){console.warn(e);u.ready=true;u.err=true}}
-function dropAvatar(av){const u=av.userData;u.dead=true;scene.remove(av);for(const m of u.mats)m.dispose()}
+function dropAvatar(av){const u=av.userData;u.dead=true;scene.remove(av);for(const m of u.mats)m.dispose();if(u.av&&u.av.limpa)for(const x of u.av.limpa)x.dispose()}
 function playEmote(av,k){const u=av.userData;if(u.av)A.gesto(u.av,k)}
 function stepAvatar(av,moving,dt,now){const u=av.userData;if(u.av)A.passo(u.av,moving,dt,now,calm)}
 /* plaquinha do nome com o grupo de conversa, quando houver */
@@ -403,7 +418,7 @@ function cardSprite(card){const c=document.createElement('canvas');c.width=512;c
   const im=Cartoes.imagem(card.k);try{if(im.complete)g.drawImage(im,24,28,144,144)}catch(e){}
   g.fillStyle='#16202e';g.font='700 46px "Atkinson Hyperlegible", sans-serif';g.textBaseline='middle';const ls=wrap(g,card.t,310).slice(0,2);ls.forEach((l,i)=>g.fillText(l,186,100+(i-(ls.length-1)/2)*54));
   const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;const s=new THREE.Sprite(new THREE.SpriteMaterial({map:t,depthTest:false,transparent:true}));s.scale.set(1.9,0.74,1);s.renderOrder=10;return s}
-function showBubble(av,text,color,card){const u=av.userData;if(u.bubble){av.remove(u.bubble);u.bubble.material.map.dispose()}const b=card?cardSprite(card):labelSprite(text,color,'#fff',true);b.position.y=2.3+b.scale.y/2;av.add(b);u.bubble=b;u.bubbleUntil=performance.now()+7000}
+function showBubble(av,text,color,card){const u=av.userData;if(u.bubble){av.remove(u.bubble);u.bubble.material.map.dispose()}const b=card?cardSprite(card):labelSprite(text,color,'#fff',true);b.position.y=u.topo+0.58+b.scale.y/2;av.add(b);u.bubble=b;u.bubbleUntil=performance.now()+7000}
 {const s=labelSprite('Cantinho calmo','#5f9e7c');s.material.depthTest=true;s.position.set(CALMO.x,2.4,CALMO.z);scene.add(s)}
 let pendingAv=null,myAv=makeAvatar(cfg,true);scene.add(myAv);myAv.userData.done.then(showLoad);
 /* troca o próprio avatar sem piscar: o novo só aparece quando terminar de carregar */
@@ -416,15 +431,16 @@ function chips(el,list,key){el.innerHTML='';list.forEach(([v,t])=>{const b=docum
 function colors(el,list,key,original,nome){el.innerHTML='';const all=original?['',...list]:list;all.forEach(v=>{const b=document.createElement('button');b.type='button';b.className='sw'+(v?'':' orig');if(v)b.style.background=v;
   b.setAttribute('aria-label',v?nome+' '+v:nome+' original');b.title=v?'':'Cor original';b.setAttribute('aria-pressed',cfg[key]===v);b.onclick=()=>setCfg(key,v);el.appendChild(b)})}
 function renderLobby(){const P=A.PESSOA[cfg.g];
-  chips($('#tipoRow'),[['p','Pessoa'],['r','Robô']],'t');$('#pessoaBox').hidden=cfg.t!=='p';$('#roboBox').hidden=cfg.t!=='r';
+  chips($('#tipoRow'),[['p','Pessoa montável'],['q','Pessoa realista'],['r','Robô']],'t');$('#realBox').hidden=cfg.t!=='q';$('#pessoaBox').hidden=cfg.t!=='p';$('#roboBox').hidden=cfg.t!=='r';
   if(cfg.t==='p'){chips($('#corpoRow'),[['m','Masculino'],['f','Feminino']],'g');chips($('#cabRow'),P.cabeca.map(x=>[x[0],x[1]]),'h');colors($('#hcRow'),A.CABELOS,'hc',true,'Cabelo');colors($('#peleRow'),A.PELES,'k',false,'Pele');
     chips($('#cimaRow'),P.cima,'c');colors($('#ccRow'),A.CORES,'cc',true,'Parte de cima');chips($('#baixoRow'),P.baixo,'l');colors($('#lcRow'),A.CORES,'lc',true,'Parte de baixo');chips($('#pesRow'),P.pes,'f');
     const set=new Set(cfg.a?cfg.a.split('+'):[]);const el=$('#accRow');el.innerHTML='';A.ACESSORIOS.forEach(([v,t])=>{const b=document.createElement('button');b.type='button';b.className='chip';b.textContent=t;b.setAttribute('aria-pressed',set.has(v));
       b.onclick=()=>{set.has(v)?set.delete(v):set.add(v);if(v==='oculos')set.delete('escuros');if(v==='escuros')set.delete('oculos');setCfg('a',[...set].join('+'))};el.appendChild(b)});
     colors($('#sRow'),A.CORES,'s',false,'Acessórios')}
-  else{chips($('#roboRow'),A.ROBOS.map(r=>[r.id,r.nome]),'rb');colors($('#rcRow'),A.CORES,'rc',true,'Robô')}
+  else if(cfg.t==='q')chips($('#realRow'),A.REALISTAS.map(r=>[r.id,r.nome]),'rl');
+  else{chips($('#roboRow'),A.ROBOS.filter(r=>r.fofo).map(r=>[r.id,r.nome]),'rb');chips($('#roboRow2'),A.ROBOS.filter(r=>!r.fofo).map(r=>[r.id,r.nome]),'rb');colors($('#rcRow'),A.CORES,'rc',true,'Robô')}
   if(document.activeElement!==$('#nameIn'))$('#nameIn').value=cfg.n;showLoad()}
-$('#sortBtn').onclick=()=>{const n=cfg.n,t=cfg.t;cfg=A.sortear(n);if(t==='r'){cfg.t='r';cfg.rb=A.ROBOS[Math.floor(Math.random()*A.ROBOS.length)].id;cfg.rc=Math.random()<0.5?'':A.CORES[Math.floor(Math.random()*A.CORES.length)]}LS.set('sala.avatar',cfg);rebuildMe();renderLobby()};
+$('#sortBtn').onclick=()=>{const n=cfg.n,t=cfg.t;cfg=A.sortear(n);if(t==='q'){cfg.t='q';cfg.rl=A.REALISTAS[Math.floor(Math.random()*A.REALISTAS.length)].id}if(t==='r'){const fs=A.ROBOS.filter(r=>r.fofo);cfg.t='r';cfg.rb=fs[Math.floor(Math.random()*fs.length)].id;cfg.rc=Math.random()<0.5?'':A.CORES[Math.floor(Math.random()*A.CORES.length)]}LS.set('sala.avatar',cfg);rebuildMe();renderLobby()};
 $('#nameIn').addEventListener('change',()=>{cfg.n=$('#nameIn').value.trim().slice(0,20);LS.set('sala.avatar',cfg);if(rotulo)LS.set(nomeKey(),cfg.n);rebuildMe()});
 function openLobby(){inLobby=true;$('#rotina').hidden=true;document.body.classList.add('lobby');$('#lobby').hidden=false;passoLobby();renderLobby()}
 let token=null;try{token=sessionStorage.getItem('sala.token')}catch(e){}
@@ -433,7 +449,7 @@ let rotulo='',lugar=0,myId='',papel='';
 const nomeKey=()=>'sala.nome.'+(rotulo||'sem');
 function aplicarSalvo(j){rotulo=j.rotulo||rotulo;lugar=+j.lugar||0;const nome=LS.get(nomeKey(),cfg.n||'');if(j.avatar)cfg=cleanCfg(Object.assign({},j.avatar,{n:nome}));else cfg.n=nome;LS.set('sala.avatar',cfg);rebuildMe();renderLobby()}
 function passoLobby(){const pedeCodigo=!canEdit&&!token;$('#builder').hidden=pedeCodigo;$('#codeBox').hidden=!pedeCodigo;$('#enterBtn').textContent=pedeCodigo?'Continuar':'Entrar na sala';
-  $('#lobbyT').textContent=pedeCodigo?'Entrar na sala':'Monte seu avatar';$('#lobbyP').textContent=pedeCodigo?'Digite o código que a professora entregou. Se você já entrou antes, seu avatar volta do jeito que estava.':'Escolha como você quer aparecer para a turma: uma pessoa, com roupa e acessórios, ou um robô. A sala guarda o seu visual junto com o seu código.'}
+  $('#lobbyT').textContent=pedeCodigo?'Entrar na sala':'Monte seu avatar';$('#lobbyP').textContent=pedeCodigo?'Digite o código que a professora entregou. Se você já entrou antes, seu avatar volta do jeito que estava.':'Escolha como você quer aparecer para a turma: uma pessoa que você monta, uma pessoa realista ou um robô. A sala guarda o seu visual junto com o seu código.'}
 $('#enterBtn').onclick=async()=>{$('#joinErr').textContent='';
   if(!canEdit&&!token){const codigo=$('#codeIn').value.trim();if(!codigo){$('#joinErr').textContent='Digite o código que a professora entregou.';$('#codeIn').focus();return}
     const btn=$('#enterBtn');btn.disabled=true;
@@ -473,7 +489,7 @@ let unlocked=false;function unlockVideos(){if(unlocked||calm)return;unlocked=tru
 function collide(){const R=0.35;me.x=Math.max(-W/2+R+0.1,Math.min(W/2-R-0.1,me.x));me.z=Math.max(-D/2+R+0.1,Math.min(D/2-R-0.1,me.z));
   for(const s of solids){if(me.x>s.x1-R&&me.x<s.x2+R&&me.z>s.z1-R&&me.z<s.z2+R){const o=[me.x-(s.x1-R),(s.x2+R)-me.x,me.z-(s.z1-R),(s.z2+R)-me.z];const m=Math.min(...o);if(m===o[0])me.x=s.x1-R;else if(m===o[1])me.x=s.x2+R;else if(m===o[2])me.z=s.z1-R;else me.z=s.z2+R}}}
 $('#calmBtn').onclick=()=>{calm=!calm;LS.set('sala.calm',calm);applyCalm()};
-function applyCalm(){$('#calmBtn').setAttribute('aria-pressed',calm);scene.background=new THREE.Color(calm?'#c9d1da':'#dfe8f1');hemi.intensity=calm?0.75:1.0;sun.intensity=calm?0.3:0.55;
+function applyCalm(){$('#calmBtn').setAttribute('aria-pressed',calm);scene.background=new THREE.Color(calm?'#c9d1da':'#dfe8f1');hemi.intensity=calm?0.66:0.74;sun.intensity=calm?0.2:0.5;
   PANELS.forEach(p=>{if(p.video){if(calm)p.video.pause();else if(unlocked)p.video.play().catch(()=>{})}})}
 applyCalm();
 $('#viewBtn').onclick=()=>{firstPerson=!firstPerson;$('#viewBtn').textContent=firstPerson?'3ª pessoa':'1ª pessoa'};
@@ -550,7 +566,7 @@ let ws=null,wantConn=false,retry=0,lastSent=0,lastKey='';const peers=new Map();
 const room={presence(p){if(ws&&ws.readyState===1)ws.send(JSON.stringify({t:'p',av:p.av}));return Promise.resolve()}};
 const num=(v,lo,hi)=>{v=+v;return Number.isFinite(v)?Math.max(lo,Math.min(hi,v)):0};
 function sendPresence(force){if(!ws||ws.readyState!==1||inLobby||invisivel)return;const now=performance.now();if(!force&&now-lastSent<110)return;
-  const av={n:cfg.n,t:cfg.t,g:cfg.g,h:cfg.h,c:cfg.c,l:cfg.l,f:cfg.f,k:cfg.k,hc:cfg.hc,cc:cfg.cc,lc:cfg.lc,a:cfg.a,rb:cfg.rb,s:cfg.s,rc:cfg.rc,x:+me.x.toFixed(2),z:+me.z.toFixed(2),r:+me.r.toFixed(2),say:me.say,emo:me.emo,card:me.card,ges:me.ges,st:me.st?me.st.h:null};const key=JSON.stringify(av);if(key===lastKey)return;lastKey=key;lastSent=now;room.presence({av}).catch(()=>{})}
+  const av={n:cfg.n,t:cfg.t,g:cfg.g,h:cfg.h,c:cfg.c,l:cfg.l,f:cfg.f,k:cfg.k,hc:cfg.hc,cc:cfg.cc,lc:cfg.lc,a:cfg.a,rb:cfg.rb,rl:cfg.rl,s:cfg.s,rc:cfg.rc,x:+me.x.toFixed(2),z:+me.z.toFixed(2),r:+me.r.toFixed(2),say:me.say,emo:me.emo,card:me.card,ges:me.ges,st:me.st?me.st.h:null};const key=JSON.stringify(av);if(key===lastKey)return;lastKey=key;lastSent=now;room.presence({av}).catch(()=>{})}
 function upsertPeer(p){if(p.isMe&&p.sameTab)return;const a=p.presence&&p.presence.av;if(!a||typeof a!=='object'){removePeer(p.peer);return}
   const c=cleanCfg(a),key=c.n+'|'+A.chave(c);let e=peers.get(p.peer);
   if(!e||e.key!==key){const tinhaAlvo=alvo===p.peer;if(e){if(tinhaAlvo)setAlvo(null);dropAvatar(e.g)}const g=makeAvatar(c,false);if(e){g.position.copy(e.g.position);g.rotation.y=e.g.rotation.y}scene.add(g);e=Object.assign(e||{sayTs:0,emoTs:0,cardTs:0,first:true},{g,key,c});peers.set(p.peer,e);if(tinhaAlvo)setAlvo(p.peer)}
@@ -682,8 +698,11 @@ let snapReady=true;
 /* ---------- loop ---------- */
 function resize(){const w=stage.clientWidth,h=stage.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}
 const ro=new ResizeObserver(resize);ro.observe(stage);resize();
+quaisAv=()=>[myAv,...[...peers.values()].map(e=>e.g)];setQual(Math.max(0,Math.min(2,+LS.get('sala.qual',2))));
+/* mede o ritmo da tela a cada 4 s, só dentro da sala */
+let qN=0,qT=0;function medir(ms){if(document.hidden||inXR||inLobby||ms>1000){qN=qT=0;return}qN++;qT+=ms;if(qT<4000)return;const fps=1000*qN/qT;qN=qT=0;if(fps<24&&qual>0){setQual(qual-1);LS.set('sala.qual',qual)}}
 let last=performance.now();
-renderer.setAnimationLoop(now=>{const dt=Math.min(0.05,(now-last)/1000);last=now;
+renderer.setAnimationLoop(now=>{medir(now-last);const dt=Math.min(0.05,(now-last)/1000);last=now;
   if(!inLobby&&$('#viewer').hidden&&!(atencao&&!canEdit)){let f=0,t=0;if(keys.w||keys.arrowup||pad.f)f+=1;if(keys.s||keys.arrowdown||pad.b)f-=1;if(keys.a||keys.arrowleft||pad.l)t+=1;if(keys.d||keys.arrowright||pad.r)t-=1;let sx=0;
     if(keys.q)sx-=1;if(keys.e)sx+=1;
     if(inXR){const s=renderer.xr.getSession();if(s)for(const src of s.inputSources){const gp=src.gamepad;if(!gp)continue;const ax=gp.axes[2]||0,ay=gp.axes[3]||0;
