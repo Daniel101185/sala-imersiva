@@ -254,7 +254,7 @@ function definirQuadro(b, papel) {
 }
 // lugar na sala: T1-01 senta na carteira 1, T1-02 na 2... (12 carteiras)
 const lugarDe = rot => { const n = Number(String(rot).split('-').pop()); return n > 0 ? ((n - 1) % 12) + 1 : 0; };
-const AV_CAMPOS = ['t', 'g', 'h', 'c', 'l', 'f', 'k', 'hc', 'cc', 'lc', 'a', 'rb', 'rl', 's', 'rc'];
+const AV_CAMPOS = ['t', 'g', 'h', 'c', 'l', 'f', 'k', 'hc', 'cc', 'lc', 'a', 'rb', 'rl', 'rt', 'rp', 'rs', 'fc', 's', 'rc'];
 const soAparencia = av => Object.fromEntries(AV_CAMPOS.map(k => [k, txt(av && av[k], 40)]));
 function avatarDe(rot) {
   if (PAPEIS[String(rot).toLowerCase()] || rot === 'PROFESSORA' || rot === 'PESQUISADOR') return lerJSON('avatar_' + rot, null);

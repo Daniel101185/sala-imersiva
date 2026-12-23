@@ -39,6 +39,7 @@ button[aria-pressed=true]{background:#2346d91f;border-color:var(--acc)}
 .sw[aria-pressed=true]{border-color:var(--ink)}
 .sw{width:36px;height:36px;box-shadow:inset 0 0 0 1px #0002}.sw.orig{background:linear-gradient(135deg,#fff 45%,#c0392b 45% 55%,#fff 55%)}
 .chip{min-height:36px;padding:0 11px;font-size:15px;border-radius:18px}.chip[aria-pressed=true]{background:var(--acc);color:#fff;border-color:var(--acc)}
+#lobby .mini{display:flex;flex-direction:column;align-items:center;gap:3px;width:78px;padding:5px 3px;border-radius:12px;font-size:12px;line-height:1.15;min-height:0}#lobby .mini img{border-radius:8px;display:block}#lobby .mini[aria-pressed=true]{outline:3px solid var(--acc);border-color:var(--acc);font-weight:700}#rpRow[hidden],#rpNota[hidden]{display:none}
 #lobby .lab{margin:12px 0 5px}
 #lobby .row{gap:6px}
 input[type=text],textarea{width:100%;font-size:16px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:light-dark(#fff,#0f151e)}
@@ -172,8 +173,13 @@ body.temAjuda #rotina{top:auto;bottom:150px}
     <div class="lab">Calçado</div><div class="row" id="pesRow"></div>
   </div>
   <div id="realBox" hidden>
-    <div class="lab">Aparência</div><div class="row" id="realRow"></div>
-    <p class="small">Estes personagens vêm prontos: não dá para trocar a roupa, mas dá para pôr acessórios.</p>
+    <div class="lab">Rosto</div><div class="row minis" id="realRow"></div>
+    <div class="lab">Parte de cima</div><div class="row minis" id="rtRow"></div>
+    <div class="lab">Cor da parte de cima</div><div class="row" id="rccRow"></div>
+    <div class="lab">Parte de baixo</div><p class="small" id="rpNota" hidden>A túnica já vem com a calça.</p><div class="row minis" id="rpRow"></div>
+    <div class="lab">Cor da parte de baixo</div><div class="row" id="rlcRow"></div>
+    <div class="lab">Calçado</div><div class="row minis" id="rsRow"></div>
+    <div class="lab">Cor do calçado</div><div class="row" id="rfcRow"></div>
   </div>
   <div id="acessBox">
     <div class="lab">Acessórios</div><div class="row" id="accRow"></div>
@@ -430,6 +436,9 @@ function rebuildMe(){if(pendingAv)dropAvatar(pendingAv);const n=makeAvatar(cfg,t
 /* ---------- lobby ---------- */
 function setCfg(k,v){cfg[k]=v;cfg=cleanCfg(cfg);LS.set('sala.avatar',cfg);rebuildMe();renderLobby()}
 function chips(el,list,key){el.innerHTML='';list.forEach(([v,t])=>{const b=document.createElement('button');b.type='button';b.className='chip';b.textContent=t;b.setAttribute('aria-pressed',cfg[key]===v);b.onclick=()=>setCfg(key,v);el.appendChild(b)})}
+/* opções com figura: o aluno escolhe pelo que vê, sem depender da leitura */
+function minis(el,list,key,atual){const k=key+list.map(x=>x[0]).join();if(el.dataset.k!==k){el.dataset.k=k;el.innerHTML='';list.forEach(([v,t])=>{const b=document.createElement('button');b.type='button';b.className='mini';b.dataset.v=v;const i=new Image();i.src='models/realistas/mini/'+key+'_'+v+'.jpg';i.alt='';i.width=i.height=64;i.loading='lazy';const s=document.createElement('span');s.textContent=t;b.append(i,s);b.onclick=()=>setCfg(key,v);el.appendChild(b)})}
+  for(const b of el.children)b.setAttribute('aria-pressed',b.dataset.v===atual)}
 function colors(el,list,key,original,nome){el.innerHTML='';const all=original?['',...list]:list;all.forEach(v=>{const b=document.createElement('button');b.type='button';b.className='sw'+(v?'':' orig');if(v)b.style.background=v;
   b.setAttribute('aria-label',v?nome+' '+v:nome+' original');b.title=v?'':'Cor original';b.setAttribute('aria-pressed',cfg[key]===v);b.onclick=()=>setCfg(key,v);el.appendChild(b)})}
 function renderLobby(){const P=A.PESSOA[cfg.g];
@@ -439,10 +448,12 @@ function renderLobby(){const P=A.PESSOA[cfg.g];
   if(cfg.t!=='r'){const set=new Set(cfg.a?cfg.a.split('+'):[]);const el=$('#accRow');el.innerHTML='';A.ACESSORIOS.forEach(([v,t])=>{const b=document.createElement('button');b.type='button';b.className='chip';b.textContent=t;b.setAttribute('aria-pressed',set.has(v));
       b.onclick=()=>{set.has(v)?set.delete(v):set.add(v);if(v==='oculos')set.delete('escuros');if(v==='escuros')set.delete('oculos');setCfg('a',[...set].join('+'))};el.appendChild(b)});
     colors($('#sRow'),A.CORES,'s',false,'Acessórios')}
-  if(cfg.t==='q')chips($('#realRow'),A.REALISTAS.map(r=>[r.id,r.nome]),'rl');
+  if(cfg.t==='q'){const R=A.REALISTAS.find(r=>r.id===cfg.rl),L=A.ROUPAS[R.k],ps=A.pecasDe(cfg),tun=ps.rt==='rc2';
+    minis($('#realRow'),A.REALISTAS.map(r=>[r.id,r.nome]),'rl',cfg.rl);minis($('#rtRow'),L.rt,'rt',ps.rt);minis($('#rpRow'),L.rp,'rp',ps.rp);minis($('#rsRow'),L.rs,'rs',ps.rs);$('#rpRow').hidden=tun;$('#rpNota').hidden=!tun;
+    colors($('#rccRow'),A.CORES,'cc',true,'Parte de cima');colors($('#rlcRow'),A.CORES,'lc',true,'Parte de baixo');colors($('#rfcRow'),A.CORES,'fc',true,'Calçado')}
   if(cfg.t==='r'){chips($('#roboRow'),A.ROBOS.filter(r=>r.fofo).map(r=>[r.id,r.nome]),'rb');chips($('#roboRow2'),A.ROBOS.filter(r=>!r.fofo).map(r=>[r.id,r.nome]),'rb');colors($('#rcRow'),A.CORES,'rc',true,'Robô')}
   if(document.activeElement!==$('#nameIn'))$('#nameIn').value=cfg.n;showLoad()}
-$('#sortBtn').onclick=()=>{const n=cfg.n,t=cfg.t;cfg=A.sortear(n);if(t==='q'){cfg.t='q';cfg.rl=A.REALISTAS[Math.floor(Math.random()*A.REALISTAS.length)].id}if(t==='r'){const fs=A.ROBOS.filter(r=>r.fofo);cfg.t='r';cfg.rb=fs[Math.floor(Math.random()*fs.length)].id;cfg.rc=Math.random()<0.5?'':A.CORES[Math.floor(Math.random()*A.CORES.length)]}LS.set('sala.avatar',cfg);rebuildMe();renderLobby()};
+$('#sortBtn').onclick=()=>{const n=cfg.n,t=cfg.t;cfg=A.sortear(n);if(t==='q')cfg=A.sortearRealista(n);if(t==='r'){const fs=A.ROBOS.filter(r=>r.fofo);cfg.t='r';cfg.rb=fs[Math.floor(Math.random()*fs.length)].id;cfg.rc=Math.random()<0.5?'':A.CORES[Math.floor(Math.random()*A.CORES.length)]}LS.set('sala.avatar',cfg);rebuildMe();renderLobby()};
 $('#nameIn').addEventListener('change',()=>{cfg.n=$('#nameIn').value.trim().slice(0,20);LS.set('sala.avatar',cfg);if(rotulo)LS.set(nomeKey(),cfg.n);rebuildMe()});
 function openLobby(){inLobby=true;$('#rotina').hidden=true;document.body.classList.add('lobby');$('#lobby').hidden=false;passoLobby();renderLobby()}
 let token=null;try{token=sessionStorage.getItem('sala.token')}catch(e){}
@@ -568,7 +579,7 @@ let ws=null,wantConn=false,retry=0,lastSent=0,lastKey='';const peers=new Map();
 const room={presence(p){if(ws&&ws.readyState===1)ws.send(JSON.stringify({t:'p',av:p.av}));return Promise.resolve()}};
 const num=(v,lo,hi)=>{v=+v;return Number.isFinite(v)?Math.max(lo,Math.min(hi,v)):0};
 function sendPresence(force){if(!ws||ws.readyState!==1||inLobby||invisivel)return;const now=performance.now();if(!force&&now-lastSent<110)return;
-  const av={n:cfg.n,t:cfg.t,g:cfg.g,h:cfg.h,c:cfg.c,l:cfg.l,f:cfg.f,k:cfg.k,hc:cfg.hc,cc:cfg.cc,lc:cfg.lc,a:cfg.a,rb:cfg.rb,rl:cfg.rl,s:cfg.s,rc:cfg.rc,x:+me.x.toFixed(2),z:+me.z.toFixed(2),r:+me.r.toFixed(2),say:me.say,emo:me.emo,card:me.card,ges:me.ges,st:me.st?me.st.h:null};const key=JSON.stringify(av);if(key===lastKey)return;lastKey=key;lastSent=now;room.presence({av}).catch(()=>{})}
+  const av={n:cfg.n,t:cfg.t,g:cfg.g,h:cfg.h,c:cfg.c,l:cfg.l,f:cfg.f,k:cfg.k,hc:cfg.hc,cc:cfg.cc,lc:cfg.lc,a:cfg.a,rb:cfg.rb,rl:cfg.rl,rt:cfg.rt,rp:cfg.rp,rs:cfg.rs,fc:cfg.fc,s:cfg.s,rc:cfg.rc,x:+me.x.toFixed(2),z:+me.z.toFixed(2),r:+me.r.toFixed(2),say:me.say,emo:me.emo,card:me.card,ges:me.ges,st:me.st?me.st.h:null};const key=JSON.stringify(av);if(key===lastKey)return;lastKey=key;lastSent=now;room.presence({av}).catch(()=>{})}
 function upsertPeer(p){if(p.isMe&&p.sameTab)return;const a=p.presence&&p.presence.av;if(!a||typeof a!=='object'){removePeer(p.peer);return}
   const c=cleanCfg(a),key=c.n+'|'+A.chave(c);let e=peers.get(p.peer);
   if(!e||e.key!==key){const tinhaAlvo=alvo===p.peer;if(e){if(tinhaAlvo)setAlvo(null);dropAvatar(e.g)}const g=makeAvatar(c,false);if(e){g.position.copy(e.g.position);g.rotation.y=e.g.rotation.y}scene.add(g);e=Object.assign(e||{sayTs:0,emoTs:0,cardTs:0,first:true},{g,key,c});peers.set(p.peer,e);if(tinhaAlvo)setAlvo(p.peer)}

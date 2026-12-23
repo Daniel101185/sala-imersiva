@@ -21,13 +21,31 @@ const PESSOA={
   baixo:[['Casual','Calça'],['Formal','Saia do vestido'],['Suit','Calça social'],['Punk','Calça rasgada'],['Worker','Calça de trabalho'],['Adventurer','Short com meias'],['SciFi','Calça futurista'],['Medieval','Calça preta'],['Witch','Saia roxa']],
   pes:[['Casual','Tênis'],['Formal','Sandália'],['Suit','Sapato'],['Punk','Coturno'],['Adventurer','Bota marrom'],['Soldier','Coturno cinza'],['SciFi','Bota futurista'],['Medieval','Bota medieval'],['Witch','Bota de cano alto']]}};
 const FOFOS=window.Robozinhos?window.Robozinhos.LISTA.map(r=>({id:r.id,nome:r.nome,fofo:true})):[];
+/* k = corpo (c criança, f mulher, m homem): só se trocam peças dentro do mesmo corpo. p = peças de saída, quando não são as próprias */
 const REALISTAS=[
- {id:'rc1',nome:'Menina de rosa',file:'Female_Child_01',alt:1.5},{id:'rc2',nome:'Menina de lenço',file:'Female_Child_02',alt:1.5},
- {id:'rc3',nome:'Menino de azul',file:'Male_Child_01',alt:1.5},{id:'rc4',nome:'Menino de laranja',file:'Male_Child_02',alt:1.55},
- {id:'ra1',nome:'Moça de moletom',file:'Female_Adult_12',alt:1.66},{id:'ra2',nome:'Moça de camiseta',file:'Female_Adult_08',alt:1.68},
- {id:'ra3',nome:'Rapaz de capuz',file:'Male_Adult_04',alt:1.76},{id:'ra4',nome:'Rapaz de jaqueta jeans',file:'Male_Adult_12',alt:1.78},
- {id:'ra5',nome:'Rapaz de camiseta',file:'Male_Adult_16',alt:1.76},{id:'ra6',nome:'Adulta de blazer',file:'Female_Adult_05',alt:1.68},
- {id:'ra7',nome:'Adulta de cardigã',file:'Female_Adult_14',alt:1.68},{id:'ra8',nome:'Adulto de paletó',file:'Male_Adult_07',alt:1.78}];
+ {id:'rc1',nome:'Menina 1',file:'Female_Child_01',alt:1.5,k:'c'},{id:'rc2',nome:'Menina 2, de lenço',file:'Female_Child_02',alt:1.5,k:'c'},
+ {id:'rc3',nome:'Menino 1',file:'Male_Child_01',alt:1.5,k:'c'},{id:'rc4',nome:'Menino 2',file:'Male_Child_02',alt:1.55,k:'c'},
+ {id:'ra1',nome:'Moça 1',file:'Female_Adult_12',alt:1.66,k:'f'},{id:'ra2',nome:'Moça 2',file:'Female_Adult_08',alt:1.68,k:'f'},
+ {id:'ra14',nome:'Moça 3',file:'Female_Party_02',alt:1.66,k:'f',p:{rt:'ra9',rp:'ra9',rs:'ra1'}},{id:'ra9',nome:'Moça 4',file:'Female_Adult_17',alt:1.67,k:'f'},
+ {id:'ra3',nome:'Rapaz 1',file:'Male_Adult_04',alt:1.76,k:'m'},{id:'ra4',nome:'Rapaz 2',file:'Male_Adult_12',alt:1.78,k:'m'},
+ {id:'ra5',nome:'Rapaz 3',file:'Male_Adult_16',alt:1.76,k:'m'},{id:'ra15',nome:'Rapaz 4',file:'Male_Adult_01',alt:1.75,k:'m'},
+ {id:'ra16',nome:'Rapaz 5',file:'Male_Adult_06',alt:1.77,k:'m'},{id:'ra17',nome:'Rapaz 6',file:'Male_Adult_10',alt:1.74,k:'m'},
+ {id:'ra13',nome:'Adulta 1',file:'Business_Female_01',alt:1.68,k:'f'},{id:'ra6',nome:'Adulta 2',file:'Female_Adult_05',alt:1.68,k:'f'},
+ {id:'ra7',nome:'Adulta 3',file:'Female_Adult_14',alt:1.68,k:'f'},{id:'ra10',nome:'Adulta 4',file:'Female_Adult_13',alt:1.68,k:'f'},
+ {id:'ra11',nome:'Adulta 5',file:'Female_Adult_09',alt:1.68,k:'f'},{id:'ra12',nome:'Adulta 6',file:'Female_Adult_01',alt:1.68,k:'f'},
+ {id:'ra8',nome:'Adulto 1',file:'Male_Adult_07',alt:1.78,k:'m'},{id:'ra18',nome:'Adulto 2',file:'Male_Adult_20',alt:1.77,k:'m'}];
+/* roupas: [de quem vem a peça, nome na tela] */
+const ROUPAS={
+ c:{rt:[['rc1','Blusa'],['rc2','Túnica'],['rc3','Moletom'],['rc4','Camiseta']],rp:[['rc1','Jeans claro'],['rc3','Jeans'],['rc4','Bermuda']],rs:[['rc1','Tênis roxo'],['rc3','Tênis cinza'],['rc4','Sandália'],['rc2','Sapatilha']]},
+ f:{rt:[['ra9','Camiseta verde'],['ra2','Camiseta cinza'],['ra1','Moletom de zíper'],['ra12','Camisa'],['ra10','Colete'],['ra7','Cardigã'],['ra11','Casaco longo'],['ra6','Blazer'],['ra13','Terninho']],
+    rp:[['ra9','Jeans claro'],['ra2','Jeans rasgado'],['ra12','Jeans'],['ra1','Bermuda jeans'],['ra7','Jeans escuro'],['ra11','Calça preta'],['ra13','Calça social']],
+    rs:[['ra1','Tênis'],['ra9','Sapatilha'],['ra12','Sapato'],['ra2','Bota marrom'],['ra11','Mocassim']]},
+ m:{rt:[['ra5','Camiseta'],['ra15','Polo listrada'],['ra16','Camiseta de botão'],['ra18','Moletom'],['ra3','Jaqueta com capuz'],['ra17','Agasalho'],['ra4','Jaqueta jeans'],['ra8','Paletó']],
+    rp:[['ra5','Jeans'],['ra4','Jeans claro'],['ra16','Jeans escuro'],['ra15','Bermuda'],['ra3','Calça marrom'],['ra17','Calça de agasalho'],['ra18','Calça preta'],['ra8','Jeans azul']],
+    rs:[['ra4','Tênis branco'],['ra5','Tênis preto'],['ra3','Tênis colorido'],['ra16','Tênis cinza'],['ra15','Tênis de lona'],['ra17','Tênis de corrida'],['ra8','Sapato social']]}};
+const pecasDe=c=>{const R=REALISTAS.find(r=>r.id===c.rl),o={};for(const q of ['rt','rp','rs'])o[q]=c[q]||(R.p&&R.p[q])||R.id;
+  if(o.rt==='rc2')o.rp='rc2';else if(o.rp==='rc2')o.rp='rc3';/* a túnica vem com a própria calça, que não existe sem ela */
+  return o};
 const ROBOS=[...FOFOS,
  {id:'amarelo',nome:'Robô amarelo',file:'models/robos/RobotExpressive.glb',alt:1.6,tint:/^Main$/,clips:{idle:'Idle',walk:'Walking',sim:'Yes',nao:'No',oi:'Wave',ajuda:'Wave',gostei:'ThumbsUp',pausa:'Sitting',pular:'Jump',acenar:'Wave',sentar:'Sitting'}},
  {id:'antena',nome:'Robô antena',file:'models/robos/George.glb',alt:1.75,clips:{idle:'Idle',walk:'Walk',sim:'Yes',nao:'No',oi:'Hello',ajuda:'Hello',gostei:'Dance',pausa:'Pickup',pular:'Jump',acenar:'Hello'}},
@@ -47,17 +65,18 @@ function limpar(c){c=c&&typeof c==='object'?c:{};const s=(v,n)=>String(v==null?'
   out.h=has(P.cabeca,c.h)?c.h:P.cabeca[0][0];out.c=has(P.cima,c.c)?c.c:P.cima[0][0];out.l=has(P.baixo,c.l)?c.l:P.baixo[0][0];out.f=has(P.pes,c.f)?c.f:P.pes[0][0];
   out.k=PELES.includes(c.k)?c.k:PELES[1];out.hc=CABELOS.includes(c.hc)?c.hc:'';out.cc=CORES.includes(c.cc)?c.cc:'';out.lc=CORES.includes(c.lc)?c.lc:'';
   out.a=String(c.a||'').split('+').filter((x,i,a)=>has(ACESSORIOS,x)&&a.indexOf(x)===i).join('+');
-  out.rl=REALISTAS.some(r=>r.id===c.rl)?c.rl:REALISTAS[0].id;out.rb=ROBOS.some(r=>r.id===c.rb)?c.rb:ROBOS[0].id;out.s=CORES.includes(c.s)?c.s:CORES[0];out.rc=CORES.includes(c.rc)?c.rc:'';
+  out.rl=REALISTAS.some(r=>r.id===c.rl)?c.rl:REALISTAS[0].id;{const R=REALISTAS.find(r=>r.id===out.rl);for(const q of ['rt','rp','rs'])out[q]=has(ROUPAS[R.k][q],c[q])?c[q]:'';out.fc=CORES.includes(c.fc)?c.fc:''}out.rb=ROBOS.some(r=>r.id===c.rb)?c.rb:ROBOS[0].id;out.s=CORES.includes(c.s)?c.s:CORES[0];out.rc=CORES.includes(c.rc)?c.rc:'';
   if(c.b&&!c.t){if(c.b==='robo'){out.t='r';out.rb='amarelo';out.rc=out.s}else if(c.b==='estudante'){out.g='f';out.h='Casual';out.c='Casual';out.l='Casual';out.f='Casual';out.a='oculos+fones'}}
   return out}
 function sortear(n){const g=Math.random()<0.5?'m':'f',P=PESSOA[g];
   return limpar({n,t:'p',g,h:pick(P.cabeca)[0],c:pick(P.cima)[0],l:pick(P.baixo)[0],f:pick(P.pes)[0],k:pick(PELES),hc:Math.random()<0.6?'':pick(CABELOS.slice(0,6)),s:pick(CORES),a:Math.random()<0.4?pick(ACESSORIOS)[0]:''})}
-const chave=c=>[c.t,c.g,c.h,c.c,c.l,c.f,c.k,c.hc,c.cc,c.lc,c.a,c.rb,c.rl,c.s,c.rc].join('|');
+const chave=c=>[c.t,c.g,c.h,c.c,c.l,c.f,c.k,c.hc,c.cc,c.lc,c.a,c.rb,c.rl,c.rt,c.rp,c.rs,c.fc,c.s,c.rc].join('|');
 
 /* ---------- carregamento ---------- */
+const DR='models/realistas/';
 const loader=new T.GLTFLoader(),cache={},prog={};
 function carregar(url){return cache[url]||(cache[url]=new Promise((ok,bad)=>loader.load(url,ok,x=>{if(x.total)prog[url]=x.loaded/x.total},e=>{delete cache[url];bad(e)})))}
-function arquivos(c){if(c.t==='r'){const r=ROBOS.find(r=>r.id===c.rb);return r.fofo?[]:[r.file]}if(c.t==='q')return['models/realistas/'+REALISTAS.find(r=>r.id===c.rl).file+'.glb'];const d=PESSOA[c.g].dir;return[...new Set([c.c,c.h,c.l,c.f])].map(f=>d+f+'.glb')}
+function arquivos(c){if(c.t==='r'){const r=ROBOS.find(r=>r.id===c.rb);return r.fofo?[]:[r.file]}if(c.t==='q'){const p=pecasDe(c);return[...new Set([c.rl,p.rt,p.rp,p.rs])].map(id=>DR+REALISTAS.find(r=>r.id===id).file+'.glb')}const d=PESSOA[c.g].dir;return[...new Set([c.c,c.h,c.l,c.f])].map(f=>d+f+'.glb')}
 function progresso(c){const fs=arquivos(c);if(!fs.length)return 1;return fs.reduce((a,f)=>a+(prog[f]==null?0:Math.min(1,prog[f])),0)/fs.length}
 const lin=hex=>new T.Color(hex).convertSRGBToLinear();
 
@@ -146,11 +165,66 @@ function acessorios(o,b,c,mats){if(!c.a)return;const set=new Set(c.a.split('+'))
     add(b.chest,g,new T.Vector3(0,cp.y-0.06,cp.z-0.155))}}
 
 /* ---------- realista ---------- */
-async function montarRealista(c){const R=REALISTAS.find(r=>r.id===c.rl),gltf=await carregar('models/realistas/'+R.file+'.glb');const o=T.SkeletonUtils.clone(gltf.scene),mats=[],O={};
-  o.traverse(x=>{if(x.isBone)O[x.name]=x;if(x.isMesh){x.frustumCulled=false;x.material=x.material.clone();x.material.roughness=x.material.name==='head'?0.62:0.82;if(x.material.map)x.material.map.anisotropy=8;mats.push(x.material)}});
+let infoP=null;const peleT={},geoP={};
+const infoPecas=()=>infoP||(infoP=fetch(DR+'pecas.json').then(r=>{if(!r.ok)throw new Error('pecas');return r.json()}).catch(e=>{infoP=null;throw e}));
+const mascara=f=>peleT[f]||(peleT[f]=new Promise((ok,bad)=>new T.TextureLoader().load(DR+f+'_pele.png',t=>{t.flipY=false;t.needsUpdate=true;ok(t)},null,e=>{delete peleT[f];bad(e)})));
+const corpoDe=g=>{let m=null;g.scene.traverse(x=>{if(x.isSkinnedMesh&&x.material.name==='body')m=x});return m};
+/* recorta do corpo inteiro só os triângulos de uma peça (0 cima, 1 baixo, 2 calçado) */
+function recorte(f,malha,r,reg){if(geoP[f+reg])return geoP[f+reg];const I=malha.geometry.index.array,out=[];let i=0;for(let q=0;q<r.length;q+=2){const n=r[q+1]*3;if(r[q]===reg)for(let j=0;j<n;j++)out.push(I[i+j]);i+=n}
+  const g=new T.BufferGeometry();for(const a in malha.geometry.attributes)g.setAttribute(a,malha.geometry.attributes[a]);g.setIndex(out);return geoP[f+reg]=g}
+/* fecha os vãos entre peças de corpos diferentes: prolonga a borda aberta da malha por dentro da peça vizinha.
+   q(z médio da borda / altura) escolhe a borda (qual=1: só a mais baixa, e abre mais para os ombros que para o peito); passos = [abre para fora (cm), sobe (cm)] */
+function emendar(chave,g0,qual,passos){if(geoP[chave])return geoP[chave];const at=g0.attributes,P=at.position,I=g0.index.array,w=new Map(),W=new Int32Array(P.count);let alt=0;
+  for(let i=0;i<P.count;i++)alt=Math.max(alt,P.getZ(i));
+  const us=new Set(I);for(const i of us){const k=Math.round(P.getX(i)*20)+','+Math.round(P.getY(i)*20)+','+Math.round(P.getZ(i)*20);if(!w.has(k))w.set(k,i);W[i]=w.get(k)}
+  const E=new Map();for(let t=0;t<I.length;t+=3)for(let j=0;j<3;j++){const a=I[t+j],b=I[t+(j+1)%3],x=W[a],y=W[b];if(x===y)continue;const k=x<y?x+'_'+y:y+'_'+x;if(E.has(k))E.set(k,null);else E.set(k,[a,b])}
+  const bor=[...E.values()].filter(Boolean),pai=new Map(),acha=x=>{while(pai.get(x)!==x)x=pai.get(x);return x};for(const [a,b] of bor)for(const x of [W[a],W[b]])if(!pai.has(x))pai.set(x,x);for(const [a,b] of bor)pai.set(acha(W[a]),acha(W[b]));
+  const an=new Map();for(const e of bor){const r=acha(W[e[0]]);if(!an.has(r))an.set(r,[]);an.get(r).push(e)}
+  const zm=l=>l.reduce((t,e)=>t+P.getZ(e[0]),0)/l.length,baixa=[...an.values()].filter(l=>l.length>=8).sort((p,q)=>zm(p)-zm(q))[0],idx=Array.from(I),novo=[];let n=P.count;
+  for(const l of an.values()){if(l.length<8)continue;let x=0,y=0,z=0;for(const [a] of l){x+=P.getX(a);y+=P.getY(a);z+=P.getZ(a)}x/=l.length;y/=l.length;z/=l.length;const ps=passos.find(p=>p.q(z/alt));if(!ps||(qual&&l!==baixa))continue;
+    const cria=(i,[o,up])=>{const dx=P.getX(i)-x,dy=P.getY(i)-y,d=Math.hypot(dx,dy)||1;if(qual)o*=0.3+0.7*Math.abs(dx)/d;novo.push([i,dx/d*o,dy/d*o,up]);return n++};
+    const an2=ps.p.map(()=>new Map()),v=(i,k)=>{if(k<0)return i;if(!an2[k].has(i))an2[k].set(i,cria(i,ps.p[k]));return an2[k].get(i)};
+    for(const [a,b] of l)for(let k=0;k<ps.p.length;k++){const a0=v(a,k-1),b0=v(b,k-1),a1=v(a,k),b1=v(b,k);idx.push(b0,a0,a1,b0,a1,b1)}}
+  const g=new T.BufferGeometry();for(const k in at){const a=at[k],s=a.itemSize,A=new a.array.constructor(n*s);A.set(a.array.subarray(0,P.count*s));novo.forEach((q,j)=>{for(let c=0;c<s;c++)A[(P.count+j)*s+c]=a.array[q[0]*s+c];if(k==='position'){A[(P.count+j)*3]+=q[1];A[(P.count+j)*3+1]+=q[2];A[(P.count+j)*3+2]+=q[3]}});g.setAttribute(k,new T.BufferAttribute(A,s,a.normalized))}
+  g.setIndex(idx);return geoP[chave]=g}
+/* mantém a camada de baixo (colo, cós da calça) por dentro da peça de cima: mede o raio da roupa em volta do corpo, em faixas de 1 cm e 5 graus */
+const raioP={};
+/* posições já na pose do personagem que veste a peça, em cm e com z para cima */
+function vestido(m,inv){const p=m.geometry.attributes.position,A=new Float32Array(p.count*3),v=new T.Vector3(),M=inv.clone().multiply(m.matrixWorld);for(const i of new Set(m.geometry.index.array)){v.fromBufferAttribute(p,i);m.boneTransform(i,v);v.applyMatrix4(M);A[i*3]=v.x;A[i*3+1]=v.y;A[i*3+2]=v.z}return new T.BufferAttribute(A,3)}
+function raios(chave,P,I,x0,y0){if(raioP[chave])return raioP[chave];const m=new Map(),a=[0,0,0],b=[0,0,0],c=[0,0,0],le=(o,i)=>{o[0]=P.getX(i);o[1]=P.getY(i);o[2]=P.getZ(i)},ds=(p,q)=>Math.hypot(p[0]-q[0],p[1]-q[1],p[2]-q[2]);
+  for(let t=0;t<I.length;t+=3){le(a,I[t]);le(b,I[t+1]);le(c,I[t+2]);const n=Math.min(12,Math.max(1,Math.ceil(Math.max(ds(a,b),ds(b,c),ds(a,c))/0.6)));
+    for(let i=0;i<=n;i++)for(let j=0;j<=n-i;j++){const u=i/n,v=j/n,w=1-u-v,x=a[0]*w+b[0]*u+c[0]*v-x0,y=a[1]*w+b[1]*u+c[1]*v-y0,z=a[2]*w+b[2]*u+c[2]*v,r=Math.hypot(x,y);if(r<0.5)continue;const k=Math.round(z)*100+(Math.floor((Math.atan2(y,x)/Math.PI+1)*36)%72),q=m.get(k);if(q===undefined||r<q)m.set(k,r)}}
+  return raioP[chave]=m}
+function prender(chave,g0,V,mapa,x0,y0,folga,zMax,min){const g=new T.BufferGeometry();for(const k in g0.attributes)g.setAttribute(k,g0.attributes[k]);g.setIndex(g0.index);const p=g0.attributes.position.clone();
+  for(const i of new Set(g0.index.array)){const z=V.getZ(i);if(z>zMax)continue;const x=V.getX(i)-x0,y=V.getY(i)-y0,r=Math.hypot(x,y),an=Math.floor((Math.atan2(y,x)/Math.PI+1)*36);let l=1e9;
+    for(let dz=-1;dz<=1;dz++)for(let da=-1;da<=1;da++){const q=mapa.get((Math.round(z)+dz)*100+((an+da+72)%72));if(q!==undefined&&q<l)l=q}
+    if(r>l-folga){const f=Math.max(min,(l-folga)/r);p.setX(i,p.getX(i)+x*(f-1));p.setY(i,p.getY(i)+y*(f-1))}}
+  g.setAttribute('position',p);return g}
+/* tecido na cor escolhida, mantendo dobras e costuras; a pele que aparece acompanha o tom do rosto */
+function tecido(mat,masc,cor,lum,ganho,teto){mat.onBeforeCompile=sh=>{sh.uniforms.uPele={value:masc};sh.uniforms.uCor={value:cor||new T.Color(1,1,1)};sh.uniforms.uUsa={value:cor?1:0};sh.uniforms.uLum={value:lum};sh.uniforms.uGan={value:ganho};sh.uniforms.uTeto={value:teto};
+  sh.fragmentShader='uniform sampler2D uPele;uniform vec3 uCor;uniform float uUsa;uniform float uLum;uniform vec3 uGan;uniform vec3 uTeto;\n'+sh.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\n{float pl=texture2D(uPele,vUv).r;vec3 b0=diffuseColor.rgb;float lz=pow(max(dot(b0,vec3(0.2126,0.7152,0.0722)),0.0004)/uLum,0.75);diffuseColor.rgb=mix(mix(b0,min(uCor*clamp(lz,0.12,1.7),vec3(1.0)),uUsa),min(b0*uGan,uTeto),pl);}')}}
+async function montarRealista(c){const R=REALISTAS.find(r=>r.id===c.rl),ps=pecasDe(c),arq=id=>REALISTAS.find(r=>r.id===id).file,[gltf,info,...doa]=await Promise.all([carregar(DR+R.file+'.glb'),infoPecas(),...['rt','rp','rs'].map(q=>Promise.all([carregar(DR+arq(ps[q])+'.glb'),mascara(arq(ps[q]))]))]);const o=T.SkeletonUtils.clone(gltf.scene),mats=[],O={};
+  let velho=null;o.traverse(x=>{if(x.isBone)O[x.name]=x;if(x.isSkinnedMesh&&x.material.name==='body')velho=x});
+  const pai=velho.parent,calc=[],pecas=[];pai.remove(velho);
+  /* o pé acompanha o calçado (salto ou sola reta) */
+  if(ps.rs!==R.id)doa[2][0].scene.traverse(x=>{if(x.isBone&&/_(Foot|Toe0)$/.test(x.name)&&O[x.name]){O[x.name].quaternion.copy(x.quaternion)}});
+  ['rt','rp','rs'].forEach((q,i)=>{const f=arq(ps[q]),m0=corpoDe(doa[i][0]),d=info[f],geo0=i===0&&ps.rt==='ra4'&&ps.rp!=='ra4'?emendar(f+'0b',recorte(f,m0,d.r,0),0,[{q:h=>h<0.8,p:[[0,-4],[0,-8]]}]):recorte(f,m0,d.r,i),
+      geo=i===1&&ps.rt!==ps.rp?emendar(f+'1a',geo0,0,[{q:h=>h>0.8,p:[[-0.4,5],[-0.8,16]]},{q:h=>h<0.3,p:[[-0.3,-4],[-0.6,-8]]}]):i===1&&ps.rs!==ps.rp?emendar(f+'1b',geo0,0,[{q:h=>h<0.3,p:[[-0.3,-4],[-0.6,-8]]}]):geo0,
+      m=new T.SkinnedMesh(geo,m0.material.clone());m.material.name='body';m.name=q;m.position.copy(m0.position);m.quaternion.copy(m0.quaternion);m.scale.copy(m0.scale);
+    const cr=c[['cc','lc','fc'][i]],mA=info[R.file].m;tecido(m.material,doa[i][1],cr?lin(cr):null,Math.max(0.004,d.l[i]),new T.Vector3(...mA.map((v,j)=>Math.min(8,Math.max(0.05,v/d.m[j])))),new T.Vector3(...mA.map(v=>f===R.file?1:Math.min(1,v*1.18))));
+    pai.add(m);m.bind(new T.Skeleton(m0.skeleton.bones.map(b=>O[b.name]),m0.skeleton.boneInverses),m0.bindMatrix);if(i===2)calc.push(m);if(i<2)m.material.side=T.DoubleSide;pecas.push(m)});
+  /* gola mais aberta que a original: o pescoço continua por baixo da roupa */
+  {const rosto=[];o.traverse(x=>{if(x.isSkinnedMesh&&x.material.name==='head')rosto.push(x)});const h=rosto[0],troca=(m,k,f)=>{m.geometry=geoP[k]||(geoP[k]=f())};
+    if(ps.rt!==R.id)troca(h,R.file+'g',()=>emendar(R.file+'g',h.geometry,1,[{q:()=>true,p:[[2,-1.5],[4.5,-4.6],[6,-9]]}]));
+    if(ps.rt!==R.id||ps.rt!==ps.rp){o.updateMatrixWorld(true);const inv=h.matrixWorld.clone().invert(),kr=R.id+ps.rt,kf=h=>h.reduce((t,v)=>t+v,0)/(h.length||1);let vt=null;const topo=()=>vt||(vt=vestido(pecas[0],inv)),I0=pecas[0].geometry.index.array;
+      if(ps.rt!==R.id)troca(h,kr+'gola',()=>{const V=vestido(h,inv),l=[...new Set(h.geometry.index.array)];let mn=1e9,mx=0;for(const i of l){mn=Math.min(mn,V.getZ(i));mx=Math.max(mx,V.getZ(i))}const n=l.filter(i=>{const z=V.getZ(i);return z>mn+(mx-mn)*0.34&&z<mn+(mx-mn)*0.46}),x=kf(n.map(i=>V.getX(i))),Q=topo(),tr=[...new Set(I0)].filter(i=>Math.abs(Q.getX(i)-x)<9&&Q.getZ(i)>mn-9&&Q.getZ(i)<mn+1),y=R.k==='c'?kf(tr.map(i=>Q.getY(i))):kf(n.map(i=>V.getY(i)));return prender('',h.geometry,V,raios(kr+'n',topo(),I0,x,y),x,y,0.5,mn+(mx-mn)*0.48,0.05)});
+      if(ps.rt!==ps.rp)troca(pecas[1],kr+ps.rp+(ps.rs!==ps.rp?'b':'a')+'cos',()=>{const V=vestido(pecas[1],inv),l=[...new Set(pecas[1].geometry.index.array)],mx=l.reduce((t,i)=>Math.max(t,V.getZ(i)),0),n=l.filter(i=>V.getZ(i)>mx-22),x=kf(n.map(i=>V.getX(i))),y=kf(n.map(i=>V.getY(i)));return prender('',pecas[1].geometry,V,raios(kr+ps.rp+'q',topo(),I0,x,y),x,y,0.7,1e9,0.84)})}}
+  o.traverse(x=>{if(x.isMesh){x.frustumCulled=false;if(!/^r[tps]$/.test(x.name))x.material=x.material.clone();x.material.roughness=x.material.name==='head'?0.62:0.82;if(x.material.map)x.material.map.anisotropy=8;mats.push(x.material)}});
   const g=new T.Group();g.add(o);g.updateMatrixWorld(true);const B=n=>O['B_'+n];
   const b={hips:B('Pelvis'),abd:B('Spine'),torso:B('Spine1'),chest:B('Spine2'),neck:B('Neck'),head:B('Head'),ua:{L:B('L_UpperArm'),R:B('R_UpperArm')},la:{L:B('L_Forearm'),R:B('R_Forearm')},hand:{L:B('L_Hand'),R:B('R_Hand')},ul:{L:B('L_Thigh'),R:B('R_Thigh')},ll:{L:B('L_Calf'),R:B('R_Calf')},ft:{L:B('L_Foot'),R:B('R_Foot')}};
-  let topo=0;const v=new T.Vector3();o.traverse(m=>{if(m.isSkinnedMesh){const p=m.geometry.attributes.position;for(let i=0;i<p.count;i+=5){v.fromBufferAttribute(p,i);m.boneTransform(i,v);v.applyMatrix4(m.matrixWorld);topo=Math.max(topo,v.y)}}});
+  let topo=0;const v=new T.Vector3();
+  {let mn=1e9;const m=calc[0],p=m.geometry.attributes.position,I=m.geometry.index.array;for(let i=0;i<I.length;i+=3){v.fromBufferAttribute(p,I[i]);m.boneTransform(I[i],v);v.applyMatrix4(m.matrixWorld);mn=Math.min(mn,v.y)}if(mn<1e8){o.position.y-=mn;g.updateMatrixWorld(true)}}
+  o.traverse(m=>{if(m.isSkinnedMesh){const p=m.geometry.attributes.position;for(let i=0;i<p.count;i+=5){v.fromBufferAttribute(p,i);m.boneTransform(i,v);v.applyMatrix4(m.matrixWorld);topo=Math.max(topo,v.y)}}});
   g.scale.setScalar(R.alt/(topo||1));g.updateMatrixWorld(true);const rest=new Map();for(const n in O)rest.set(O[n],O[n].quaternion.clone());const hw=new T.Vector3();b.hips.getWorldPosition(hw);
   const limpa=[];acessoriosReal(g,b,B,c,mats,limpa);
   /* pálpebras: ossos que descem para piscar */
@@ -263,5 +337,7 @@ function passo(r,andando,dt,now,calmo){const a=r.anim;
     else if(e==='pausa'){mirar(b.ua.R,b.la.R,dir(-0.35,-0.35,0.85));mirar(b.la.R,b.hand.R,dir(0.12,1,0.12));
       mirar(b.ua.L,b.la.L,dir(0.25,0.15,0.95));mirar(b.la.L,b.hand.L,dir(-1,0.02,0.05));girar(b.head,AX,0.08*k)}}}
 
-window.Avatares={PESSOA,ROBOS,REALISTAS,ACESSORIOS,PELES,CABELOS,CORES,limpar,sortear,chave,montar,gesto,passo,sentar,progresso,arquivos};
+/* sorteio só entre peças do mesmo corpo */
+function sortearRealista(n){const R=pick(REALISTAS),L=ROUPAS[R.k],q=k=>Math.random()<0.35?'':pick(L[k])[0],k=()=>Math.random()<0.55?'':pick(CORES);return limpar({n,t:'q',rl:R.id,rt:q('rt'),rp:q('rp'),rs:q('rs'),cc:k(),lc:k(),fc:k(),s:pick(CORES),a:Math.random()<0.4?pick(ACESSORIOS)[0]:''})}
+window.Avatares={sortearRealista,PESSOA,ROBOS,REALISTAS,ROUPAS,pecasDe,ACESSORIOS,PELES,CABELOS,CORES,limpar,sortear,chave,montar,gesto,passo,sentar,progresso,arquivos};
 })();
