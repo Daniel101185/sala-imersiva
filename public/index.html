@@ -54,7 +54,7 @@ input[type=text],textarea{width:100%;font-size:16px;padding:10px 12px;border-rad
 @media (pointer:coarse){#pad{display:grid}}
 #hint{position:fixed;left:50%;top:var(--topH,76px);transform:translateX(-50%);padding:8px 14px;font-size:15px;max-width:calc(100% - 20px);text-align:center}
 #viewer{position:fixed;inset:0;background:#0b1220a6;display:grid;place-items:center;padding:16px}
-#codeBox[hidden],#regChip[hidden],#pessoaBox[hidden],#roboBox[hidden],#realBox[hidden],#viewer[hidden],#lobby[hidden],#people[hidden],#hint[hidden],#vEdit[hidden]{display:none}
+#codeBox[hidden],#regChip[hidden],#pessoaBox[hidden],#roboBox[hidden],#realBox[hidden],#acessBox[hidden],#viewer[hidden],#lobby[hidden],#people[hidden],#hint[hidden],#vEdit[hidden]{display:none}
 #viewer .card{width:min(860px,100%);max-height:100%;overflow:auto;padding:22px}
 #viewer h2{font-size:clamp(26px,4vw,40px);line-height:1.1;margin:0 0 12px}
 #vText{font-size:19px;white-space:pre-wrap;margin:12px 0}
@@ -170,12 +170,14 @@ body.temAjuda #rotina{top:auto;bottom:150px}
     <div class="lab">Parte de baixo</div><div class="row" id="baixoRow"></div>
     <div class="lab">Cor da parte de baixo</div><div class="row" id="lcRow"></div>
     <div class="lab">Calçado</div><div class="row" id="pesRow"></div>
-    <div class="lab">Acessórios</div><div class="row" id="accRow"></div>
-    <div class="lab">Cor dos acessórios</div><div class="row" id="sRow"></div>
   </div>
   <div id="realBox" hidden>
     <div class="lab">Aparência</div><div class="row" id="realRow"></div>
-    <p class="small">Estes personagens vêm prontos: não dá para trocar a roupa nem as cores.</p>
+    <p class="small">Estes personagens vêm prontos: não dá para trocar a roupa, mas dá para pôr acessórios.</p>
+  </div>
+  <div id="acessBox">
+    <div class="lab">Acessórios</div><div class="row" id="accRow"></div>
+    <div class="lab">Cor dos acessórios</div><div class="row" id="sRow"></div>
   </div>
   <div id="roboBox" hidden>
     <div class="lab">Robozinhos</div><div class="row" id="roboRow"></div>
@@ -412,7 +414,7 @@ function stepAvatar(av,moving,dt,now){const u=av.userData;if(u.av)A.passo(u.av,m
 /* plaquinha do nome com o grupo de conversa, quando houver */
 function setRotulo(av,grupo){const u=av.userData;const k=grupo||0;if(u.gLab===k)return;u.gLab=k;const base=u.isMe?(u.nome?u.nome+' (você)':'Você'):(u.nome||'Colega');
   const s=labelSprite(base+(k?' · Grupo '+k:''),u.isMe?'#2346d9':'#16202e');s.position.copy(u.label.position);av.remove(u.label);u.label.material.map.dispose();av.add(s);u.label=s}
-function setFade(av,f){const u=av.userData;if(u.fade===f)return;u.fade=f;for(const m of u.mats){m.transparent=f<1;m.opacity=f;m.depthWrite=f===1}}
+function setFade(av,f){const u=av.userData;if(u.fade===f)return;u.fade=f;for(const m of u.mats){const op=m.userData.op||1;m.transparent=f*op<1;m.opacity=f*op;m.depthWrite=f===1}}
 function cardSprite(card){const c=document.createElement('canvas');c.width=512;c.height=200;const g=c.getContext('2d');
   g.fillStyle='#ffffff';g.strokeStyle=card.cor;g.lineWidth=12;g.beginPath();g.roundRect?g.roundRect(8,8,496,184,30):g.rect(8,8,496,184);g.fill();g.stroke();
   const im=Cartoes.imagem(card.k);try{if(im.complete)g.drawImage(im,24,28,144,144)}catch(e){}
@@ -431,14 +433,14 @@ function chips(el,list,key){el.innerHTML='';list.forEach(([v,t])=>{const b=docum
 function colors(el,list,key,original,nome){el.innerHTML='';const all=original?['',...list]:list;all.forEach(v=>{const b=document.createElement('button');b.type='button';b.className='sw'+(v?'':' orig');if(v)b.style.background=v;
   b.setAttribute('aria-label',v?nome+' '+v:nome+' original');b.title=v?'':'Cor original';b.setAttribute('aria-pressed',cfg[key]===v);b.onclick=()=>setCfg(key,v);el.appendChild(b)})}
 function renderLobby(){const P=A.PESSOA[cfg.g];
-  chips($('#tipoRow'),[['p','Pessoa montável'],['q','Pessoa realista'],['r','Robô']],'t');$('#realBox').hidden=cfg.t!=='q';$('#pessoaBox').hidden=cfg.t!=='p';$('#roboBox').hidden=cfg.t!=='r';
+  chips($('#tipoRow'),[['p','Pessoa montável'],['q','Pessoa realista'],['r','Robô']],'t');$('#realBox').hidden=cfg.t!=='q';$('#acessBox').hidden=cfg.t==='r';$('#pessoaBox').hidden=cfg.t!=='p';$('#roboBox').hidden=cfg.t!=='r';
   if(cfg.t==='p'){chips($('#corpoRow'),[['m','Masculino'],['f','Feminino']],'g');chips($('#cabRow'),P.cabeca.map(x=>[x[0],x[1]]),'h');colors($('#hcRow'),A.CABELOS,'hc',true,'Cabelo');colors($('#peleRow'),A.PELES,'k',false,'Pele');
-    chips($('#cimaRow'),P.cima,'c');colors($('#ccRow'),A.CORES,'cc',true,'Parte de cima');chips($('#baixoRow'),P.baixo,'l');colors($('#lcRow'),A.CORES,'lc',true,'Parte de baixo');chips($('#pesRow'),P.pes,'f');
-    const set=new Set(cfg.a?cfg.a.split('+'):[]);const el=$('#accRow');el.innerHTML='';A.ACESSORIOS.forEach(([v,t])=>{const b=document.createElement('button');b.type='button';b.className='chip';b.textContent=t;b.setAttribute('aria-pressed',set.has(v));
+    chips($('#cimaRow'),P.cima,'c');colors($('#ccRow'),A.CORES,'cc',true,'Parte de cima');chips($('#baixoRow'),P.baixo,'l');colors($('#lcRow'),A.CORES,'lc',true,'Parte de baixo');chips($('#pesRow'),P.pes,'f')}
+  if(cfg.t!=='r'){const set=new Set(cfg.a?cfg.a.split('+'):[]);const el=$('#accRow');el.innerHTML='';A.ACESSORIOS.forEach(([v,t])=>{const b=document.createElement('button');b.type='button';b.className='chip';b.textContent=t;b.setAttribute('aria-pressed',set.has(v));
       b.onclick=()=>{set.has(v)?set.delete(v):set.add(v);if(v==='oculos')set.delete('escuros');if(v==='escuros')set.delete('oculos');setCfg('a',[...set].join('+'))};el.appendChild(b)});
     colors($('#sRow'),A.CORES,'s',false,'Acessórios')}
-  else if(cfg.t==='q')chips($('#realRow'),A.REALISTAS.map(r=>[r.id,r.nome]),'rl');
-  else{chips($('#roboRow'),A.ROBOS.filter(r=>r.fofo).map(r=>[r.id,r.nome]),'rb');chips($('#roboRow2'),A.ROBOS.filter(r=>!r.fofo).map(r=>[r.id,r.nome]),'rb');colors($('#rcRow'),A.CORES,'rc',true,'Robô')}
+  if(cfg.t==='q')chips($('#realRow'),A.REALISTAS.map(r=>[r.id,r.nome]),'rl');
+  if(cfg.t==='r'){chips($('#roboRow'),A.ROBOS.filter(r=>r.fofo).map(r=>[r.id,r.nome]),'rb');chips($('#roboRow2'),A.ROBOS.filter(r=>!r.fofo).map(r=>[r.id,r.nome]),'rb');colors($('#rcRow'),A.CORES,'rc',true,'Robô')}
   if(document.activeElement!==$('#nameIn'))$('#nameIn').value=cfg.n;showLoad()}
 $('#sortBtn').onclick=()=>{const n=cfg.n,t=cfg.t;cfg=A.sortear(n);if(t==='q'){cfg.t='q';cfg.rl=A.REALISTAS[Math.floor(Math.random()*A.REALISTAS.length)].id}if(t==='r'){const fs=A.ROBOS.filter(r=>r.fofo);cfg.t='r';cfg.rb=fs[Math.floor(Math.random()*fs.length)].id;cfg.rc=Math.random()<0.5?'':A.CORES[Math.floor(Math.random()*A.CORES.length)]}LS.set('sala.avatar',cfg);rebuildMe();renderLobby()};
 $('#nameIn').addEventListener('change',()=>{cfg.n=$('#nameIn').value.trim().slice(0,20);LS.set('sala.avatar',cfg);if(rotulo)LS.set(nomeKey(),cfg.n);rebuildMe()});

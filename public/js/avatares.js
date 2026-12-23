@@ -152,9 +152,43 @@ async function montarRealista(c){const R=REALISTAS.find(r=>r.id===c.rl),gltf=awa
   const b={hips:B('Pelvis'),abd:B('Spine'),torso:B('Spine1'),chest:B('Spine2'),neck:B('Neck'),head:B('Head'),ua:{L:B('L_UpperArm'),R:B('R_UpperArm')},la:{L:B('L_Forearm'),R:B('R_Forearm')},hand:{L:B('L_Hand'),R:B('R_Hand')},ul:{L:B('L_Thigh'),R:B('R_Thigh')},ll:{L:B('L_Calf'),R:B('R_Calf')},ft:{L:B('L_Foot'),R:B('R_Foot')}};
   let topo=0;const v=new T.Vector3();o.traverse(m=>{if(m.isSkinnedMesh){const p=m.geometry.attributes.position;for(let i=0;i<p.count;i+=5){v.fromBufferAttribute(p,i);m.boneTransform(i,v);v.applyMatrix4(m.matrixWorld);topo=Math.max(topo,v.y)}}});
   g.scale.setScalar(R.alt/(topo||1));g.updateMatrixWorld(true);const rest=new Map();for(const n in O)rest.set(O[n],O[n].quaternion.clone());const hw=new T.Vector3();b.hips.getWorldPosition(hw);
+  const limpa=[];acessoriosReal(g,b,B,c,mats,limpa);
   /* pálpebras: ossos que descem para piscar */
   const palp=[];for(const L of ['L','R']){const c1=B(L+'EyeBlinkTop'),c2=B(L+'EyeBlinkBottom');if(c1&&c2)palp.push({o:c1,p0:c1.position.clone(),d:c1.parent.worldToLocal(c2.getWorldPosition(new T.Vector3())).sub(c1.position)})}
-  return{model:g,mats,yaw:Math.PI,alto:R.alt,anim:{tipo:'p',b,rest,palp,pisca:performance.now()+2000,hipY:b.hips.position.clone(),hipH:hw.y,ph:0,mv:0,emo:null,emoT:0,emoAte:0,senta:null,sv:0,puloT:-1e9}}}
+  return{model:g,mats,limpa,yaw:Math.PI,alto:R.alt,anim:{tipo:'p',b,rest,palp,pisca:performance.now()+2000,hipY:b.hips.position.clone(),hipH:hw.y,ph:0,mv:0,emo:null,emoT:0,emoAte:0,senta:null,sv:0,puloT:-1e9}}}
+
+/* acessórios dos realistas: medidos no corpo de cada um (em metros, de frente para +z) e presos ao osso */
+function acessoriosReal(g,b,B,c,mats,limpa){if(!c.a)return;const set=new Set(c.a.split('+')),v=new T.Vector3(),cab=[],tro=[],cra=[];g.updateMatrixWorld(true);const inv=g.matrixWorld.clone().invert(),k=g.scale.x;
+  const le=B('LEye').getWorldPosition(new T.Vector3()),re=B('REye').getWorldPosition(new T.Vector3()),E=le.clone().add(re).multiplyScalar(0.5),de=Math.abs(le.x-re.x)/2,cp=b.chest.getWorldPosition(new T.Vector3());
+  g.traverse(m=>{if(!m.isSkinnedMesh)return;const p=m.geometry.attributes.position;for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i);m.boneTransform(i,v);v.applyMatrix4(m.matrixWorld);if(v.y>E.y-0.06&&Math.abs(v.x-E.x)<0.25){const q=[v.x-E.x,v.y,v.z];cab.push(q);if(m.material.name==='head')cra.push(q)}else if(Math.abs(v.y-cp.y)<0.16&&Math.abs(v.x-E.x)<0.11)tro.push([v.x-E.x,v.y,v.z])}});
+  const mx=(l,f)=>l.reduce((a,p)=>Math.max(a,f(p)),-1e9),faixa=(y0,y1,l=cab)=>l.filter(p=>p[1]>y0&&p[1]<y1);
+  const M=(col,o={})=>{const m=new T.MeshStandardMaterial(Object.assign({color:lin(col),roughness:0.55,metalness:0.08},o));mats.push(m);return m};
+  const cor=c.s,mesh=(p,ge,m,x=0,y=0,z=0)=>{const o=new T.Mesh(ge,m);o.frustumCulled=false;o.position.set(x,y,z);p.add(o);return o};
+  const por=(osso,o,x,y,z)=>{o.position.set(x,y,z).applyMatrix4(inv);o.scale.setScalar(1/k);g.add(o);g.updateMatrixWorld(true);osso.attach(o)};
+  const topo=mx(cab,p=>p[1]),olhos=faixa(E.y-0.02,E.y+0.02),lado=mx(olhos,p=>Math.abs(p[0]));
+  if(set.has('oculos')||set.has('escuros')){const o=new T.Group(),esc=set.has('escuros'),fm=M(esc?'#15181d':'#20242b',{roughness:0.35}),rl=de*0.8,frente=mx(olhos.filter(p=>Math.abs(p[0])<de*1.5),p=>p[2])+0.004;
+    const lente=M(esc?'#0d0f14':'#dcecff',{transparent:true,opacity:esc?0.9:0.14,roughness:0.12});lente.userData.op=lente.opacity;
+    for(const s of [-1,1]){const r=mesh(o,new T.TorusGeometry(rl,0.0028,10,36),fm,s*de*1.04);r.scale.y=0.86;const l=mesh(o,new T.CircleGeometry(rl,32),lente,s*de*1.04,0,0.0005);l.scale.y=0.86;
+      const x0=de*1.04+rl,x1=Math.max(x0,lado*0.93),h=mesh(o,new T.BoxGeometry(0.0035,0.005,Math.hypot(0.1,x1-x0)),fm,s*(x0+x1)/2,0.006,-0.05);h.rotation.y=-s*Math.atan2(x1-x0,0.1)}
+    mesh(o,new T.BoxGeometry(Math.max(0.006,2*(de*1.04-rl)+0.004),0.004,0.004),fm,0,0.006,0);por(b.head,o,E.x,E.y-0.003,frente)}
+  if(set.has('bone')){const o=new T.Group(),m=M(cor,{roughness:0.8}),y0=E.y+0.05,rx=mx(faixa(y0,y0+0.05,cra),p=>Math.abs(p[0]))+0.012,zf=mx(faixa(y0,y0+0.035,cra),p=>p[2])+0.012,zt=mx(faixa(y0+0.01,y0+0.06,cra),p=>-p[2])+0.012,rz=(zf+zt)/2,ry=mx(cra,p=>p[1])-y0+0.02,zc=(zf-zt)/2;
+    /* o cabelo que passaria para fora do boné é recolhido para dentro */
+    const u=new T.Vector3();g.traverse(q=>{if(!q.isSkinnedMesh||q.material.name==='body')return;const p0=q.geometry.attributes.position;let ge=null;for(let i=0;i<p0.count;i++){v.fromBufferAttribute(p0,i);q.boneTransform(i,v);v.applyMatrix4(q.matrixWorld);if(v.y<y0-0.004)continue;const f=Math.hypot((v.x-E.x)/rx,(v.z-zc)/rz,Math.max(0,v.y-y0)/ry);if(f<0.95)continue;
+      if(!ge){ge=q.geometry.clone();limpa.push(ge)}const t=0.95/f;u.set(E.x+(v.x-E.x)*t,y0+(v.y-y0)*t,zc+(v.z-zc)*t);q.worldToLocal(u);ge.attributes.position.setXYZ(i,u.x,u.y,u.z)}if(ge)q.geometry=ge});
+    const cp2=mesh(o,new T.SphereGeometry(1,40,20,0,Math.PI*2,0,Math.PI/2),m);cp2.scale.set(rx,ry,rz);const ab=mesh(o,new T.SphereGeometry(1,32,8,0,Math.PI,Math.PI*0.36,Math.PI*0.14),m,0,0,rz*0.42);ab.material=m.clone();ab.material.side=T.DoubleSide;mats.push(ab.material);ab.scale.set(rx*0.86,0.035,rz*0.42+0.085);ab.position.y=-0.002;
+    const fx=mesh(o,new T.TorusGeometry(1,0.02,8,48),m);fx.rotation.x=Math.PI/2;fx.scale.set(rx,rz,0.25);mesh(o,new T.SphereGeometry(0.009,12,8),m,0,ry,0);por(b.head,o,E.x,y0,zc)}
+  if(set.has('fones')){const o=new T.Group(),m=M(cor),d=M('#2b2f38'),bn=set.has('bone')?0.012:0,ye=E.y-0.012,zo=E.z-0.075,rx=mx(cab.filter(p=>p[1]>ye-0.02&&Math.abs(p[2]-zo)<0.05),p=>Math.abs(p[0]))+0.008+bn,ry=mx(cab.filter(p=>Math.abs(p[2]-zo)<0.06),p=>p[1])-ye+0.012+bn;
+    const n=[];for(let i=0;i<=32;i++){const a=Math.PI*i/32;n.push(new T.Vector3(Math.cos(a)*rx,Math.sin(a)*ry,0))}mesh(o,new T.TubeGeometry(new T.CatmullRomCurve3(n),48,0.008,10),m).scale.z=1.7;
+    for(const s of [-1,1]){const q=mesh(o,new T.CylinderGeometry(0.036,0.038,0.026,28),d,s*(rx-0.002),0,0);q.rotation.z=Math.PI/2;const t=mesh(o,new T.CylinderGeometry(0.03,0.033,0.01,28),m,s*(rx+0.015),0,0);t.rotation.z=-s*Math.PI/2}
+    por(b.head,o,E.x,ye,zo)}
+  if(set.has('mochila')){const o=new T.Group(),m=M(cor,{roughness:0.8}),d=M('#2b2f38'),zt=-mx(tro,p=>-p[2]),fr=mx(tro.filter(p=>p[1]>cp.y-0.05),p=>p[2]),e=topo/1.75;
+    const cx=(p,w,h,z,m2,x,y,zz)=>{const ge=new T.SphereGeometry(1,32,24),a=ge.attributes.position,nn=ge.attributes.normal,R=[w/2,h/2,z/2];for(let i=0;i<a.count;i++){const u=[a.getX(i),a.getY(i),a.getZ(i)],l=Math.pow(u.reduce((t,q)=>t+q*q*q*q*q*q,0),1/6),q=u.map(t=>t/l),t=q.map((r,j)=>r*r*r*r*r/R[j]),L=Math.hypot(...t)||1;a.setXYZ(i,q[0]*R[0],q[1]*R[1],q[2]*R[2]);nn.setXYZ(i,t[0]/L,t[1]/L,t[2]/L)}return mesh(p,ge,m2,x,y,zz)};
+    cx(o,0.29*e,0.38*e,0.14,m,0,-0.06,-0.065);cx(o,0.21*e,0.15*e,0.06,m,0,-0.14*e,-0.14);cx(o,0.2*e,0.02,0.03,d,0,0.02,-0.135);
+    const sup=faixa(cp.y-0.05,cp.y+0.4,(()=>{const l=[];g.traverse(q=>{if(q.isSkinnedMesh&&q.material.name==='body'){const p=q.geometry.attributes.position;for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i);q.boneTransform(i,v);v.applyMatrix4(q.matrixWorld);l.push([v.x-E.x,v.y,v.z])}}});return l})());
+    const xs=0.1*e,col=sup.filter(p=>Math.abs(Math.abs(p[0])-xs)<0.03),om=mx(col,p=>p[1]);
+    for(const s of [-1,1]){const pt=[[xs,0.1*e,-0.03],[xs,om-cp.y+0.004,(zt+fr)/2-zt-0.02],[xs,om-cp.y-0.06,mx(col.filter(p=>Math.abs(p[1]-om+0.06)<0.025),p=>p[2])-zt+0.006],[xs*1.05,-0.02,mx(col.filter(p=>Math.abs(p[1]-cp.y+0.02)<0.03),p=>p[2])-zt+0.006],[xs*1.45,-0.17,(fr-zt)*0.55],[xs*1.2,-0.2,0]].map(p=>new T.Vector3(s*p[0],p[1],p[2]));
+      const cv=new T.CatmullRomCurve3(pt),N=40,P=[],I=[];for(let i=0;i<=N;i++){const q=cv.getPoint(i/N);P.push(q.x-0.017,q.y,q.z,q.x+0.017,q.y,q.z);if(i<N){const a=i*2;I.push(a,a+1,a+2,a+1,a+3,a+2)}}const ge=new T.BufferGeometry();ge.setAttribute('position',new T.Float32BufferAttribute(P,3));ge.setIndex(I);ge.computeVertexNormals();d.side=T.DoubleSide;mesh(o,ge,d)}
+    por(b.chest,o,E.x,cp.y,zt)}}
 
 /* ---------- robô ---------- */
 async function montarRobo(c){const R=ROBOS.find(r=>r.id===c.rb);if(R.fofo)return window.Robozinhos.montar(c);const gltf=await carregar(R.file);
