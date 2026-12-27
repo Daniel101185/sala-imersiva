@@ -254,6 +254,7 @@ const toast=(t,ms=4200)=>{const el=$('#toast');el.textContent=t;clearTimeout(toa
 
 /* ---------- avatar options (catálogo em js/avatares.js) ---------- */
 const A=window.Avatares;
+const MAX_GRUPOS=15;/* 30 alunos em duplas */
 const SHIRTS=['#2f6fde','#e0553b','#22a06b','#f2b632','#8a5cd6','#e45ca0','#20a4b8','#3a3f4b'];
 const EMOTES=[{k:'oi',t:'Oi!',c:'#2f6fde'},{k:'sim',t:'Sim',c:'#22a06b'},{k:'nao',t:'Não',c:'#e0553b'},{k:'ajuda',t:'Preciso de ajuda',c:'#d99a0b'},{k:'pausa',t:'Pausa, por favor',c:'#8a5cd6'},{k:'gostei',t:'Gostei!',c:'#e45ca0'}];
 const cleanCfg=A.limpar;
@@ -273,44 +274,54 @@ const scene=new THREE.Scene();
 const camera=new THREE.PerspectiveCamera(62,1,0.05,120);
 const rig=new THREE.Group();rig.add(camera);scene.add(rig);
 const hemi=new THREE.HemisphereLight(0xffffff,0x8090a0,1.0);scene.add(hemi);
-const sun=new THREE.DirectionalLight(0xfff6e8,0.55);sun.position.set(-6,12,5);scene.add(sun);
+const sun=new THREE.DirectionalLight(0xfff6e8,0.55);sun.position.set(-6,12,9);sun.target.position.set(0,0,4);scene.add(sun,sun.target);
 /* sombras da sala inteira e reflexo suave do ambiente nos personagens */
-renderer.shadowMap.type=THREE.PCFSoftShadowMap;sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.bias=-0.0006;sun.shadow.normalBias=0.03;sun.shadow.radius=3;Object.assign(sun.shadow.camera,{left:-17,right:17,top:13,bottom:-13,near:1,far:40});
+renderer.shadowMap.type=THREE.PCFSoftShadowMap;sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.bias=-0.0006;sun.shadow.normalBias=0.03;sun.shadow.radius=3;Object.assign(sun.shadow.camera,{left:-20,right:20,top:18,bottom:-18,near:0.5,far:40});
 {const es=new THREE.Scene();es.background=new THREE.Color(0.75,0.8,0.88);const cx=(c,i,x,y,z,w,h,d)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshBasicMaterial({color:new THREE.Color(c).multiplyScalar(i)}));m.position.set(x,y,z);es.add(m)};
  cx('#ffffff',3,0,5,0,6,0.2,3);cx('#fff2dc',2.2,-6,2,3,0.2,3,4);cx('#8d98a6',0.6,0,-3,0,20,0.2,20);const pm=new THREE.PMREMGenerator(renderer);scene.environment=pm.fromScene(es,0.03).texture;pm.dispose()}
 /* qualidade: 2 = sombras e tela nítida, 1 = sombras com tela mais leve, 0 = sem sombras. Cai sozinha se o computador não acompanhar. */
 let qual=2,quaisAv=()=>[];
 function setQual(q){qual=q;const on=q>0;renderer.setPixelRatio(q===2?Math.min(devicePixelRatio,2):1);if(renderer.shadowMap.enabled!==on){renderer.shadowMap.enabled=on;scene.traverse(o=>{if(o.material)[].concat(o.material).forEach(m=>{m.needsUpdate=true})})}for(const g of quaisAv())if(g.userData.sh)g.userData.sh.material.opacity=on?0.035:0.18;resize()}
 const M=(c,o={})=>new THREE.MeshLambertMaterial(Object.assign({color:c},o));
-const W=30,D=20,H=4.6;
+/* sala de 30 x 28 m: a frente fica em z = -10 e o fundo em z = 18. A frente não mudou de lugar quando a sala cresceu,
+   para as carteiras 1 a 12 e os painéis manterem as posições usadas nas planilhas de registro. */
+const W=30,H=4.6,ZF=-10,ZT=18,D=ZT-ZF,ZC=(ZF+ZT)/2;
+const camW=new THREE.Vector3();
+const RODA={x:0,z:14.4},CALMO={x:-11.2,z:14.2};
 
 function canvasTex(w,h,draw,rep){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;if(rep){t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rep[0],rep[1])}return t}
 const floorTex=canvasTex(256,256,(g,w,h)=>{g.fillStyle='#c9d2dc';g.fillRect(0,0,w,h);g.strokeStyle='#b6c0cc';g.lineWidth=3;g.strokeRect(0,0,w,h)},[W/2,D/2]);
-const floor=new THREE.Mesh(new THREE.PlaneGeometry(W,D),new THREE.MeshLambertMaterial({map:floorTex}));floor.rotation.x=-Math.PI/2;scene.add(floor);
-const ceil=new THREE.Mesh(new THREE.PlaneGeometry(W,D),M('#f4f6f9'));ceil.rotation.x=Math.PI/2;ceil.position.y=H;scene.add(ceil);
+const floor=new THREE.Mesh(new THREE.PlaneGeometry(W,D),new THREE.MeshLambertMaterial({map:floorTex}));floor.rotation.x=-Math.PI/2;floor.position.z=ZC;scene.add(floor);
+const ceil=new THREE.Mesh(new THREE.PlaneGeometry(W,D),M('#f4f6f9'));ceil.rotation.x=Math.PI/2;ceil.position.set(0,H,ZC);scene.add(ceil);
 const wallM=M('#eef1f5'),stripeM=M('#2346d9');
-[[0,-D/2,0,W],[0,D/2,Math.PI,W],[-W/2,0,Math.PI/2,D],[W/2,0,-Math.PI/2,D]].forEach(([x,z,r,len])=>{
+[[0,ZF,0,W],[0,ZT,Math.PI,W],[-W/2,ZC,Math.PI/2,D],[W/2,ZC,-Math.PI/2,D]].forEach(([x,z,r,len])=>{
   const w=new THREE.Mesh(new THREE.PlaneGeometry(len,H),wallM);w.position.set(x,H/2,z);w.rotation.y=r;scene.add(w);
   const s=new THREE.Mesh(new THREE.PlaneGeometry(len,0.12),stripeM);s.position.set(x,0.9,z);s.rotation.y=r;s.translateZ(0.01);scene.add(s)});
-for(let i=-3;i<=3;i++)for(let j=-1;j<=1;j++){const l=new THREE.Mesh(new THREE.PlaneGeometry(2.4,0.9),new THREE.MeshBasicMaterial({color:'#fffdf4'}));l.rotation.x=Math.PI/2;l.position.set(i*4.2,H-0.01,j*6);scene.add(l)}
+for(let i=-3;i<=3;i++)for(let j=0;j<4;j++){const l=new THREE.Mesh(new THREE.PlaneGeometry(2.4,0.9),new THREE.MeshBasicMaterial({color:'#fffdf4'}));l.rotation.x=Math.PI/2;l.position.set(i*4.2,H-0.01,ZC+(j-1.5)*6.5);scene.add(l)}
 // windows on back wall
-for(const i of [-1.9,-0.1]){const win=new THREE.Mesh(new THREE.PlaneGeometry(3.2,1.6),new THREE.MeshBasicMaterial({color:'#bfe0f7'}));win.position.set(i*5,2.4,D/2-0.02);win.rotation.y=Math.PI;scene.add(win)}
+for(const i of [-1.9,-0.1]){const win=new THREE.Mesh(new THREE.PlaneGeometry(3.2,1.6),new THREE.MeshBasicMaterial({color:'#bfe0f7'}));win.position.set(i*5,2.4,ZT-0.02);win.rotation.y=Math.PI;scene.add(win)}
 // desks
 const solids=[];
-const deskTop=M('#f7f8fa'),deskLeg=M('#7b8796'),chairM=M('#2346d9');
-function desk(x,z,w=1.5,teacher){const g=new THREE.Group();const top=new THREE.Mesh(new THREE.BoxGeometry(w,0.06,0.75),teacher?M('#d9c7a8'):deskTop);top.position.y=0.76;g.add(top);
+const deskTop=M('#f7f8fa'),deskLeg=M('#7b8796'),chairM=M('#2346d9'),laptopM=M('#3a3f4b');
+/* mesa da professora */
+function mesaProf(x,z,w){const g=new THREE.Group();const top=new THREE.Mesh(new THREE.BoxGeometry(w,0.06,0.75),M('#d9c7a8'));top.position.y=0.76;g.add(top);
   [[-1,-1],[1,-1],[-1,1],[1,1]].forEach(([a,b])=>{const l=new THREE.Mesh(new THREE.BoxGeometry(0.05,0.76,0.05),deskLeg);l.position.set(a*(w/2-0.06),0.38,b*0.3);g.add(l)});
-  if(!teacher){const seat=new THREE.Mesh(new THREE.BoxGeometry(0.46,0.05,0.44),chairM);seat.position.set(0,0.46,0.62);g.add(seat);const back=new THREE.Mesh(new THREE.BoxGeometry(0.46,0.45,0.05),chairM);back.position.set(0,0.7,0.84);g.add(back);
-    const lap=new THREE.Mesh(new THREE.BoxGeometry(0.42,0.02,0.3),M('#3a3f4b'));lap.position.set(0,0.8,0.05);g.add(lap);const scr=new THREE.Mesh(new THREE.BoxGeometry(0.42,0.28,0.02),M('#3a3f4b'));scr.position.set(0,0.95,-0.1);scr.rotation.x=-0.2;g.add(scr)}
-  g.position.set(x,0,z);scene.add(g);solids.push({x1:x-w/2,x2:x+w/2,z1:z-0.4,z2:z+(teacher?0.4:0.9)})}
-desk(0,-7.2,2.6,true);
+  g.position.set(x,0,z);scene.add(g);solids.push({x1:x-w/2,x2:x+w/2,z1:z-0.4,z2:z+0.4})}
+/* carteiras dos alunos: cada parte (tampo, pés, cadeira, notebook) é desenhada de uma vez para todas, para a sala ficar leve */
+function carteiras(lista){const w=1.5,B=(x,y,z)=>new THREE.BoxGeometry(x,y,z);const partes=[[B(w,0.06,0.75),deskTop,0,0.76,0],[B(0.46,0.05,0.44),chairM,0,0.46,0.62],[B(0.46,0.45,0.05),chairM,0,0.7,0.84],[B(0.42,0.02,0.3),laptopM,0,0.8,0.05],[B(0.42,0.28,0.02),laptopM,0,0.95,-0.1,-0.2]];
+  const pe=B(0.05,0.76,0.05);for(const [a,b] of [[-1,-1],[1,-1],[-1,1],[1,1]])partes.push([pe,deskLeg,a*(w/2-0.06),0.38,b*0.3]);
+  const o=new THREE.Object3D();for(const [geo,mat,px,py,pz,rx=0] of partes){const im=new THREE.InstancedMesh(geo,mat,lista.length);im.frustumCulled=false;lista.forEach((d,i)=>{o.position.set(d.x+px,py,d.z+pz);o.rotation.set(rx,0,0);o.updateMatrix();im.setMatrixAt(i,o.matrix)});scene.add(im)}
+  for(const d of lista)solids.push({x1:d.x-w/2,x2:d.x+w/2,z1:d.z-0.4,z2:d.z+0.9})}
+mesaProf(0,-7.2,2.6);
 const ASSENTOS=[];/* lugares onde dá para sentar: x, z, rotação, altura do assento, nome */
-const DESKS=[];for(const z of [-4.2,-1.2])for(const x of [-9.4,-6.2,-3,3,6.2,9.4]){desk(x,z);DESKS.push({x,z,plate:null,txt:''});ASSENTOS.push({x,z:z+0.6,r:0,h:0.48,onde:'carteira '+DESKS.length})}
+/* 30 carteiras em 5 fileiras de 6. As distâncias (3,2 m para o lado, 3 m para trás) ficam acima do limite de 2 m do registro
+   de proximidade: colegas sentados cada um no seu lugar não contam como aproximação. Se mudar aqui, mude em server.js. */
+const DESKS=[];for(const z of [-4.2,-1.2,1.8,4.8,7.8])for(const x of [-9.4,-6.2,-3,3,6.2,9.4]){DESKS.push({x,z,plate:null,txt:''});ASSENTOS.push({x,z:z+0.6,r:0,h:0.48,onde:'carteira '+DESKS.length})}
+carteiras(DESKS);
 /* carteira de cada aluno: plaquinha com o nome de quem está na sala e senta ali */
 function plaque(i,txt){const d=DESKS[i];if(!d||d.txt===txt)return;d.txt=txt;if(d.plate){scene.remove(d.plate);d.plate.material.map.dispose();d.plate=null}
   if(txt){const s=labelSprite(txt,'#f2b632','#16202e');s.scale.multiplyScalar(0.62);s.material.depthTest=true;s.position.set(d.x,1.36,d.z+0.02);scene.add(s);d.plate=s}}
 /* cantinho calmo: canto tranquilo no fundo da sala, à esquerda */
-const CALMO={x:-11.2,z:6.2};
 {const t=new THREE.Mesh(new THREE.CircleGeometry(2.3,48),M('#9fcfb4'));t.rotation.x=-Math.PI/2;t.position.set(CALMO.x,0.012,CALMO.z);scene.add(t);
  const t2=new THREE.Mesh(new THREE.CircleGeometry(1.7,48),M('#b7dcc6'));t2.rotation.x=-Math.PI/2;t2.position.set(CALMO.x,0.016,CALMO.z);scene.add(t2);
  for(const [dx,dz,c] of [[-1.2,1.3,'#8fb8d8'],[0.9,1.5,'#c7b6e3'],[1.6,-0.2,'#f0c9a6']]){const b=new THREE.Mesh(new THREE.SphereGeometry(0.45,20,14),M(c));b.scale.set(1,0.55,1);b.position.set(CALMO.x+dx,0.25,CALMO.z+dz);scene.add(b);ASSENTOS.push({x:CALMO.x+dx,z:CALMO.z+dz,r:Math.atan2(dx,dz),h:0.38,onde:'puff do cantinho calmo'})}
@@ -319,12 +330,12 @@ const CALMO={x:-11.2,z:6.2};
  const lum=new THREE.Mesh(new THREE.SphereGeometry(0.22,16,12),new THREE.MeshBasicMaterial({color:'#fff1c9'}));lum.position.set(CALMO.x+1.7,1.5,CALMO.z+1.6);scene.add(lum);
  const pe=new THREE.Mesh(new THREE.CylinderGeometry(0.03,0.03,1.4,8),M('#7b8796'));pe.position.set(CALMO.x+1.7,0.7,CALMO.z+1.6);scene.add(pe)}
 // roda de conversa: tapete + pufes
-const rug=new THREE.Mesh(new THREE.CircleGeometry(2.6,48),M('#f2b632'));rug.rotation.x=-Math.PI/2;rug.position.set(0,0.01,6.4);scene.add(rug);
-const rugIn=new THREE.Mesh(new THREE.CircleGeometry(1.9,48),M('#f6c95a'));rugIn.rotation.x=-Math.PI/2;rugIn.position.set(0,0.015,6.4);scene.add(rugIn);
-for(let i=0;i<7;i++){const a=i/7*Math.PI*2;const p=new THREE.Mesh(new THREE.CylinderGeometry(0.3,0.34,0.4,20),M(SHIRTS[i%SHIRTS.length]));p.position.set(Math.cos(a)*2.25,0.2,6.4+Math.sin(a)*2.25);scene.add(p);
+const rug=new THREE.Mesh(new THREE.CircleGeometry(2.6,48),M('#f2b632'));rug.rotation.x=-Math.PI/2;rug.position.set(RODA.x,0.01,RODA.z);scene.add(rug);
+const rugIn=new THREE.Mesh(new THREE.CircleGeometry(1.9,48),M('#f6c95a'));rugIn.rotation.x=-Math.PI/2;rugIn.position.set(RODA.x,0.015,RODA.z);scene.add(rugIn);
+for(let i=0;i<7;i++){const a=i/7*Math.PI*2;const p=new THREE.Mesh(new THREE.CylinderGeometry(0.3,0.34,0.4,20),M(SHIRTS[i%SHIRTS.length]));p.position.set(RODA.x+Math.cos(a)*2.25,0.2,RODA.z+Math.sin(a)*2.25);scene.add(p);
   ASSENTOS.push({x:p.position.x,z:p.position.z,r:Math.atan2(Math.cos(a),Math.sin(a)),h:0.4,onde:'pufe da roda'})}
 // plantas
-[[-13.8,-8.8],[13.8,-8.8],[-13.8,8.8],[13.8,8.8],[-5.5,8.8]].forEach(([x,z])=>{const pot=new THREE.Mesh(new THREE.CylinderGeometry(0.3,0.24,0.5,16),M('#c2683c'));pot.position.set(x,0.25,z);scene.add(pot);const leaf=new THREE.Mesh(new THREE.SphereGeometry(0.55,12,10),M('#3f9b5a'));leaf.position.set(x,0.95,z);scene.add(leaf)});
+[[-13.8,ZF+1.2],[13.8,ZF+1.2],[-13.8,ZT-1.2],[13.8,ZT-1.2],[-5.5,ZT-1.2]].forEach(([x,z])=>{const pot=new THREE.Mesh(new THREE.CylinderGeometry(0.3,0.24,0.5,16),M('#c2683c'));pot.position.set(x,0.25,z);scene.add(pot);const leaf=new THREE.Mesh(new THREE.SphereGeometry(0.55,12,10),M('#3f9b5a'));leaf.position.set(x,0.95,z);scene.add(leaf)});
 
 /* ---------- panels ---------- */
 const SAMPLE={
@@ -336,10 +347,10 @@ const SAMPLE={
  p6:{title:'Imagem do dia',text:'Uma foto, um desenho ou um mapa para a turma observar junto. Clique para ver em tamanho grande.'},
  p7:{title:'Rotina de hoje',text:'1. Chegada e boas-vindas\n2. Atividade nos painéis\n3. Pausa na roda\n4. Conversa final'},
  p8:{title:'Mural da turma',text:'Espaço para os trabalhos e as ideias da turma. A professora pode colocar aqui o que vocês produziram.'}};
-const PANELS=[{id:'p1',x:0,y:2.35,z:-D/2+0.06,r:0,w:8.4,h:4.0},{id:'p5',x:-10.2,y:2.2,z:-D/2+0.06,r:0,w:5.6,h:3.2},{id:'p6',x:10.2,y:2.2,z:-D/2+0.06,r:0,w:5.6,h:3.2},
+const PANELS=[{id:'p1',x:0,y:2.35,z:ZF+0.06,r:0,w:8.4,h:4.0},{id:'p5',x:-10.2,y:2.2,z:ZF+0.06,r:0,w:5.6,h:3.2},{id:'p6',x:10.2,y:2.2,z:ZF+0.06,r:0,w:5.6,h:3.2},
  {id:'p2',x:-W/2+0.06,y:2.2,z:-4.6,r:Math.PI/2,w:5.6,h:3.2},{id:'p3',x:-W/2+0.06,y:2.2,z:3.4,r:Math.PI/2,w:5.6,h:3.2},
  {id:'p4',x:W/2-0.06,y:2.2,z:-4.6,r:-Math.PI/2,w:5.6,h:3.2},{id:'p7',x:W/2-0.06,y:2.2,z:3.4,r:-Math.PI/2,w:5.6,h:3.2},
- {id:'p8',x:9.6,y:2.2,z:D/2-0.06,r:Math.PI,w:5.6,h:3.2}];
+ {id:'p8',x:9.6,y:2.2,z:ZT-0.06,r:Math.PI,w:5.6,h:3.2}];
 const clickables=[];
 const idOk=s=>typeof s==='string'&&/^[A-Za-z0-9_.-]{1,120}$/.test(s);
 const cleanPanel=d=>({title:String(d&&d.title||'').slice(0,80),text:String(d&&d.text||'').slice(0,1500),media:idOk(d&&d.media)?d.media:'',kind:d&&['image','video','pdf'].includes(d.kind)?d.kind:'',pg:Math.max(1,Math.min(999,Math.floor(+(d&&d.pg)||1)))});
@@ -499,7 +510,7 @@ function setAlvo(id){if(alvoRing){alvoRing.parent&&alvoRing.parent.remove(alvoRi
   if(alvo){const e=peers.get(alvo);$('#alvoNome').textContent=e.c.n||'Colega';alvoRing=new THREE.Mesh(new THREE.RingGeometry(0.5,0.62,40),new THREE.MeshBasicMaterial({color:'#2346d9',transparent:true,opacity:0.85}));alvoRing.rotation.x=-Math.PI/2;alvoRing.position.y=0.02;e.g.add(alvoRing);toast('Agora você fala com '+(e.c.n||'o colega')+'. Toque no ✕ para falar com a turma toda.')}}
 $('#alvoX').onclick=()=>setAlvo(null);
 let unlocked=false;function unlockVideos(){if(unlocked||calm)return;unlocked=true;PANELS.forEach(p=>p.video&&p.video.play().catch(()=>{}))}
-function collide(){const R=0.35;me.x=Math.max(-W/2+R+0.1,Math.min(W/2-R-0.1,me.x));me.z=Math.max(-D/2+R+0.1,Math.min(D/2-R-0.1,me.z));
+function collide(){const R=0.35;me.x=Math.max(-W/2+R+0.1,Math.min(W/2-R-0.1,me.x));me.z=Math.max(ZF+R+0.1,Math.min(ZT-R-0.1,me.z));
   for(const s of solids){if(me.x>s.x1-R&&me.x<s.x2+R&&me.z>s.z1-R&&me.z<s.z2+R){const o=[me.x-(s.x1-R),(s.x2+R)-me.x,me.z-(s.z1-R),(s.z2+R)-me.z];const m=Math.min(...o);if(m===o[0])me.x=s.x1-R;else if(m===o[1])me.x=s.x2+R;else if(m===o[2])me.z=s.z1-R;else me.z=s.z2+R}}}
 $('#calmBtn').onclick=()=>{calm=!calm;LS.set('sala.calm',calm);applyCalm()};
 function applyCalm(){$('#calmBtn').setAttribute('aria-pressed',calm);scene.background=new THREE.Color(calm?'#c9d1da':'#dfe8f1');hemi.intensity=calm?0.66:0.74;sun.intensity=calm?0.2:0.5;
@@ -583,8 +594,8 @@ function sendPresence(force){if(!ws||ws.readyState!==1||inLobby||invisivel)retur
 function upsertPeer(p){if(p.isMe&&p.sameTab)return;const a=p.presence&&p.presence.av;if(!a||typeof a!=='object'){removePeer(p.peer);return}
   const c=cleanCfg(a),key=c.n+'|'+A.chave(c);let e=peers.get(p.peer);
   if(!e||e.key!==key){const tinhaAlvo=alvo===p.peer;if(e){if(tinhaAlvo)setAlvo(null);dropAvatar(e.g)}const g=makeAvatar(c,false);if(e){g.position.copy(e.g.position);g.rotation.y=e.g.rotation.y}scene.add(g);e=Object.assign(e||{sayTs:0,emoTs:0,cardTs:0,first:true},{g,key,c});peers.set(p.peer,e);if(tinhaAlvo)setAlvo(p.peer)}
-  e.lugar=Math.max(0,Math.min(12,Math.floor(+p.lugar||0)));if(p.grupo!=null){e.grupo=Math.max(0,Math.min(8,Math.floor(+p.grupo)||0))}e.adulto=!!p.adulto;setRotulo(e.g,e.grupo);
-  e.tx=num(a.x,-W/2,W/2);e.tz=num(a.z,-D/2,D/2);e.tr=num(a.r,-1e4,1e4);if(e.first){e.g.position.set(e.tx,0,e.tz);e.g.rotation.y=e.tr;e.first=false}
+  e.lugar=Math.max(0,Math.min(DESKS.length,Math.floor(+p.lugar||0)));if(p.grupo!=null){e.grupo=Math.max(0,Math.min(MAX_GRUPOS,Math.floor(+p.grupo)||0))}e.adulto=!!p.adulto;setRotulo(e.g,e.grupo);
+  e.tx=num(a.x,-W/2,W/2);e.tz=num(a.z,ZF,ZT);e.tr=num(a.r,-1e4,1e4);if(e.first){e.g.position.set(e.tx,0,e.tz);e.g.rotation.y=e.tr;e.first=false}
   const fresh=ts=>typeof ts==='number'&&Math.abs(Date.now()-ts)<9000;
   if(a.say&&typeof a.say==='object'&&a.say.ts!==e.sayTs){e.sayTs=a.say.ts;const t=String(a.say.t||'').slice(0,120);if(t&&fresh(a.say.ts)){showBubble(e.g,t,'#16202e');addLog((canEdit&&e.grupo?'[Grupo '+e.grupo+'] ':'')+(c.n||'Colega'),t+praMim(a.say))}}
   if(a.emo&&typeof a.emo==='object'&&a.emo.ts!==e.emoTs){e.emoTs=a.emo.ts;const em=EMOTES.find(x=>x.k===a.emo.k);if(em&&fresh(a.emo.ts)){showBubble(e.g,em.t,em.c);playEmote(e.g,em.k);addLog(c.n||'Colega',em.t+praMim(a.emo))}}
@@ -593,7 +604,7 @@ function upsertPeer(p){if(p.isMe&&p.sameTab)return;const a=p.presence&&p.presenc
   const st=typeof a.st==='number'&&a.st>=0&&a.st<=0.6?a.st:null;e.st=st!=null;e.g.userData.sentaH=st;if(e.g.userData.av)A.sentar(e.g.userData.av,st);e.stH=st;
   atualizarPlacas()}
 const praMim=o=>o&&o.to&&o.to===myId?' (para você)':'';
-function atualizarPlacas(){const nomes=new Array(12).fill('');if(lugar&&!inLobby&&!invisivel)nomes[lugar-1]=cfg.n||'';for(const e of peers.values())if(e.lugar)nomes[e.lugar-1]=e.c.n||'Colega';nomes.forEach((n,i)=>plaque(i,n))}
+function atualizarPlacas(){const nomes=new Array(DESKS.length).fill('');if(lugar&&!inLobby&&!invisivel)nomes[lugar-1]=cfg.n||'';for(const e of peers.values())if(e.lugar)nomes[e.lugar-1]=e.c.n||'Colega';nomes.forEach((n,i)=>plaque(i,n))}
 function removePeer(id){const e=peers.get(id);if(e){if(alvo===id)setAlvo(null);dropAvatar(e.g);peers.delete(id);atualizarPlacas()}}
 function renderPeople(){const ul=$('#peopleList');ul.innerHTML='';
   const row=(color,text)=>{const li=document.createElement('li');li.innerHTML='<b></b><span></span>';li.querySelector('b').style.background=color;li.querySelector('span').textContent=text;ul.appendChild(li)};
@@ -640,14 +651,14 @@ let atencao=false;
 function setAtencao(on,inicio){atencao=on;$('#atencaoBtn').setAttribute('aria-pressed',on);$('#atencaoBtn').textContent=on?'Liberar a turma':'Pedir atenção';
   if(on)mostrarBanner(canEdit?'Momento de atenção ligado: os alunos estão parados.':TXT_ATENCAO);else if(!inicio){if($('#banner').textContent.startsWith('Momento de atenção'))$('#banner').hidden=true;if(!canEdit)toast('Pode andar de novo.')}}
 const NOMES_DEST={roda:'a roda de conversa',calmo:'o cantinho calmo',lugares:'os seus lugares'};
-function destino(d){if(d==='roda'){const a=Math.random()*Math.PI*2;return{x:Math.cos(a)*1.6,z:6.4+Math.sin(a)*1.6,r:Math.atan2(Math.cos(a),Math.sin(a))}}
+function destino(d){if(d==='roda'){const a=Math.random()*Math.PI*2;return{x:RODA.x+Math.cos(a)*1.6,z:RODA.z+Math.sin(a)*1.6,r:Math.atan2(Math.cos(a),Math.sin(a))}}
   if(d==='calmo')return{x:CALMO.x+(Math.random()-0.5)*1.5,z:CALMO.z+(Math.random()-0.5)*1.5,r:Math.PI};
   if(d==='lugares'){const k=lugar&&DESKS[lugar-1];return k?{x:k.x,z:k.z+1.4,r:0}:null}
   const p=PANELS.find(q=>q.id===d);if(!p)return null;const nx=Math.sin(p.r),nz=Math.cos(p.r),off=(Math.random()-0.5)*3;return{x:p.x+nx*3.2+nz*off,z:p.z+nz*3.2-nx*off,r:p.r}}
 let chamarH=0;function chamar(d,em){const nome=NOMES_DEST[d]||('o painel '+d.slice(1));
   if(canEdit){toast('A turma foi chamada para '+nome+'.');return}
   mostrarBanner('Em '+(em||5)+' segundos todos vão para '+nome+'.',(em||5)*1000+1500);clearTimeout(chamarH);
-  chamarH=setTimeout(()=>{const t=destino(d);if(!t||inLobby)return;levantar();me.x=t.x;me.z=t.z;me.r=t.r;collide();sendPresence(true);toast('Você chegou a '+nome+'.')},(em||5)*1000)}
+  chamarH=setTimeout(()=>{const t=destino(d);if(!t||inLobby)return;levantar();me.x=t.x;me.z=t.z;me.r=t.r;collide();sendPresence(true);toast('Você chegou '+nome.replace(/^a /,'à ').replace(/^(os?) /,'a$1 ')+'.')},(em||5)*1000)}
 let rotina={itens:[],atual:0};
 function setRotina(r){if(!r||!Array.isArray(r.itens))return;rotina=r;const ol=$('#rotinaList');ol.innerHTML='';r.itens.forEach((t,i)=>{const li=document.createElement('li');li.textContent=t;if(i===r.atual){li.className='agora';li.setAttribute('aria-current','step')}else if(i<r.atual)li.className='feito';ol.appendChild(li)});
   $('#rotina').hidden=!r.itens.length||inLobby;if(document.activeElement!==$('#rotEdit'))$('#rotEdit').value=r.itens.join('\n')}
@@ -696,7 +707,7 @@ let gAss='';
 function renderGrupos(){const al=[...peers].filter(([id,e])=>!e.adulto);const ass=al.map(([id,e])=>id+':'+(e.c.n||'')+':'+(e.grupo||0)).join('|');if(ass===gAss)return;gAss=ass;const ul=$('#gLista');ul.innerHTML='';
   if(!al.length){ul.innerHTML='<li class="small">Nenhum aluno na sala agora.</li>';return}
   for(const [id,e] of al){const li=document.createElement('li');li.style.cssText='display:flex;justify-content:space-between;align-items:center;gap:8px;padding:3px 0';const sp=document.createElement('span');sp.textContent=e.c.n||'Colega';
-    const se=document.createElement('select');se.setAttribute('aria-label','Grupo de '+(e.c.n||'colega'));se.innerHTML='<option value="0">Sem grupo</option>'+[1,2,3,4,5,6,7,8].map(n=>`<option value="${n}">Grupo ${n}</option>`).join('');se.value=String(e.grupo||0);
+    const se=document.createElement('select');se.setAttribute('aria-label','Grupo de '+(e.c.n||'colega'));se.innerHTML='<option value="0">Sem grupo</option>'+Array.from({length:MAX_GRUPOS},(_,i)=>i+1).map(n=>`<option value="${n}">Grupo ${n}</option>`).join('');se.value=String(e.grupo||0);
     se.onchange=()=>enviar({t:'grupo-def',id,g:+se.value});li.append(sp,se);ul.appendChild(li)}}
 $('#gSort2').onclick=()=>enviar({t:'grupos-sortear',tamanho:2});$('#gSort3').onclick=()=>enviar({t:'grupos-sortear',tamanho:3});$('#gSort4').onclick=()=>enviar({t:'grupos-sortear',tamanho:4});
 $('#gLimpar').onclick=()=>enviar({t:'grupos-limpar'});
@@ -731,8 +742,11 @@ renderer.setAnimationLoop(now=>{medir(now-last);const dt=Math.min(0.05,(now-last
     else{camera.position.set(0,2.5,3.9);camera.rotation.set(-0.26+me.pitch*0.6,0,0)}}
   const bub=av=>{const u=av.userData;if(u.bubble&&now>u.bubbleUntil){av.remove(u.bubble);u.bubble.material.map.dispose();u.bubble=null}};
   stepAvatar(myAv,!inLobby&&!me.st&&!(atencao&&!canEdit)&&!!(keys.w||keys.s||keys.arrowup||keys.arrowdown||pad.f||pad.b||keys.q||keys.e),dt,now);bub(myAv);
+  camera.getWorldPosition(camW);
   for(const e of peers.values()){const g=e.g,k=Math.min(1,dt*8);const dx=e.tx-g.position.x,dz=e.tz-g.position.z;g.position.x+=dx*k;g.position.z+=dz*k;g.rotation.y+=(e.tr-g.rotation.y)*k;
     const near=Math.hypot(g.position.x-me.x,g.position.z-me.z);setFade(g,calm&&near<1.3?0.35:1);
+    /* em 3ª pessoa a câmera fica atrás do aluno, na altura da fileira seguinte: some com a etiqueta de quem está colado nela */
+    g.userData.label.visible=firstPerson||inXR||inLobby||Math.hypot(g.position.x-camW.x,g.position.z-camW.z)>2.2;
     stepAvatar(g,!e.st&&Math.hypot(dx,dz)>0.02,dt,now);bub(g)}
   renderer.render(scene,camera)});
 }

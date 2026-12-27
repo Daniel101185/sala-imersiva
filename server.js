@@ -88,6 +88,9 @@ const soProf = (req, res, next) => isProf(req) ? next() : res.status(401).json({
 
 // limite simples de tentativas de senha/código por IP
 const tentativas = new Map();
+// código de aluno: a turma inteira entra pela mesma internet da escola, então só contam os códigos errados
+const codigosErrados = new Map();
+const recentes = k => { const now = Date.now(), t = (codigosErrados.get(k) || []).filter(x => now - x < 60000); if (t.length) codigosErrados.set(k, t); else codigosErrados.delete(k); return t; };
 function limitar(req, res, next) {
   const k = req.ip, now = Date.now(), t = (tentativas.get(k) || []).filter(x => now - x < 60000);
   if (t.length >= 15) return res.status(429).json({ erro: 'Muitas tentativas. Espere um minuto.' });
@@ -173,10 +176,13 @@ app.delete('/api/professor/eventos', soProf, (req, res) => { db.exec('DELETE FRO
 app.post('/api/professor/rotina', soProf, (req, res) => { const r = definirRotina(req.body, profPapel(req)); res.json(r); });
 app.post('/api/professor/quadro', soProf, (req, res) => { const q = definirQuadro(req.body, profPapel(req)); res.json(q); });
 
-app.post('/api/entrar', limitar, (req, res) => {
+app.post('/api/entrar', (req, res) => {
+  const errados = recentes(req.ip);
+  if (errados.length >= 40) return res.status(429).json({ erro: 'Muitos códigos errados. Espere um minuto.' });
   const codigo = String(req.body && req.body.codigo || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
   const fmt = codigo.slice(0, 3) + '-' + codigo.slice(3, 6);
   const r = db.prepare('SELECT rotulo FROM alunos WHERE codigo=?').get(fmt);
+  if (!r) { errados.push(Date.now()); codigosErrados.set(req.ip, errados); }
   if (!r) return res.status(401).json({ erro: 'Código não encontrado. Confira com o professor.' });
   if (!salaAberta()) return res.status(403).json({ erro: 'A sala ainda está fechada. Aguarde o professor abrir.' });
   res.json({ token: sign('aluno:' + r.rotulo + ':' + (Date.now() + 8 * 3600e3)), rotulo: r.rotulo, lugar: lugarDe(r.rotulo), avatar: avatarDe(r.rotulo) });
@@ -252,8 +258,11 @@ function definirQuadro(b, papel) {
   logEvento(PAPEIS[papel] || 'PROFESSORA', 'quadro_novo', q.titulo, 'TURMA');
   return q;
 }
-// lugar na sala: T1-01 senta na carteira 1, T1-02 na 2... (12 carteiras)
-const lugarDe = rot => { const n = Number(String(rot).split('-').pop()); return n > 0 ? ((n - 1) % 12) + 1 : 0; };
+// lugar na sala: T1-01 senta na carteira 1, T1-02 na 2... até 30; do 31 em diante o aluno entra sem carteira fixa (0), para dois não ficarem no mesmo lugar
+// as posições têm de ser as mesmas de DESKS, RODA e CALMO em public/index.html
+const CARTEIRAS_X = [-9.4, -6.2, -3, 3, 6.2, 9.4], CARTEIRAS_Z = [-4.2, -1.2, 1.8, 4.8, 7.8], RODA = { x: 0, z: 14.4 }, CALMO = { x: -11.2, z: 14.2 };
+const N_CARTEIRAS = CARTEIRAS_X.length * CARTEIRAS_Z.length, MAX_GRUPOS = 15;
+const lugarDe = rot => { const n = Number(String(rot).split('-').pop()); return n > 0 && n <= N_CARTEIRAS ? n : 0; };
 const AV_CAMPOS = ['t', 'g', 'h', 'c', 'l', 'f', 'k', 'hc', 'cc', 'lc', 'a', 'rb', 'rl', 'rt', 'rp', 'rs', 'fc', 's', 'rc'];
 const soAparencia = av => Object.fromEntries(AV_CAMPOS.map(k => [k, txt(av && av[k], 40)]));
 function avatarDe(rot) {
@@ -342,10 +351,10 @@ setInterval(() => { if (!registroAtivo()) return; const ins = db.prepare('INSERT
 
 // nome do lugar onde a pessoa sentou, pela posição (as mesmas coordenadas da sala)
 function lugarSentado(p) {
-  if (Math.hypot(p.x, p.z - 6.4) < 2.8) return 'roda de conversa';
-  if (Math.hypot(p.x + 11.2, p.z - 6.2) < 2.6) return 'cantinho calmo';
-  const xs = [-9.4, -6.2, -3, 3, 6.2, 9.4], zs = [-4.2, -1.2];
-  for (let j = 0; j < 2; j++) for (let i = 0; i < 6; i++) if (Math.abs(p.x - xs[i]) < 0.4 && Math.abs(p.z - (zs[j] + 0.6)) < 0.4) return 'carteira ' + (j * 6 + i + 1);
+  if (dist(p, RODA) < 2.8) return 'roda de conversa';
+  if (dist(p, CALMO) < 2.6) return 'cantinho calmo';
+  const xs = CARTEIRAS_X, zs = CARTEIRAS_Z;
+  for (let j = 0; j < zs.length; j++) for (let i = 0; i < xs.length; i++) if (Math.abs(p.x - xs[i]) < 0.4 && Math.abs(p.z - (zs[j] + 0.6)) < 0.4) return 'carteira ' + (j * xs.length + i + 1);
   return 'chão';
 }
 // presença para cada pessoa; a fala do chat de quem está num grupo só vai ao grupo, aos adultos e a quem foi chamado pelo nome
@@ -407,11 +416,11 @@ wss.on('connection', (ws, req) => {
       return;
     }
     if (!prof) return; // daqui para baixo, só professora e pesquisador
-    if (m.t === 'grupo-def') { const q = pessoas.get(m.id); if (!q || q.prof) return; const n = Math.max(0, Math.min(8, Math.floor(Number(m.g)) || 0));
+    if (m.t === 'grupo-def') { const q = pessoas.get(m.id); if (!q || q.prof) return; const n = Math.max(0, Math.min(MAX_GRUPOS, Math.floor(Number(m.g)) || 0));
       if (n) grupos[q.rotulo] = n; else delete grupos[q.rotulo]; salvarGrupos(papel, `${q.rotulo} → ${n ? 'Grupo ' + n : 'sem grupo'}`); return; }
     if (m.t === 'grupos-sortear') { const tam = Math.max(2, Math.min(6, Math.floor(Number(m.tamanho)) || 3));
       const al = [...pessoas.values()].filter(p => !p.prof && p.av).map(p => p.rotulo).sort(() => Math.random() - 0.5);
-      grupos = {}; al.forEach((r, i) => { grupos[r] = Math.floor(i / tam) + 1; });
+      grupos = {}; al.forEach((r, i) => { grupos[r] = Math.min(MAX_GRUPOS, Math.floor(i / tam) + 1); });
       // grupo final com uma pessoa só: junta ao anterior
       const ng = Math.ceil(al.length / tam); if (al.length > tam && al.length % tam === 1) grupos[al[al.length - 1]] = ng - 1;
       salvarGrupos(papel, 'sorteio em grupos de ' + tam + ': ' + al.map(r => r + '=' + grupos[r]).join(', ')); return; }
