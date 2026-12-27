@@ -517,7 +517,7 @@ function applyCalm(){$('#calmBtn').setAttribute('aria-pressed',calm);scene.backg
   PANELS.forEach(p=>{if(p.video){if(calm)p.video.pause();else if(unlocked)p.video.play().catch(()=>{})}})}
 applyCalm();
 $('#viewBtn').onclick=()=>{firstPerson=!firstPerson;$('#viewBtn').textContent=firstPerson?'3ª pessoa':'1ª pessoa'};
-$('#rodaBtn').onclick=()=>{levantar();me.x=0;me.z=4.6;me.r=Math.PI;toast('Você está na roda de conversa.')};
+$('#rodaBtn').onclick=()=>{levantar();me.x=RODA.x;me.z=RODA.z-1.8;me.r=Math.PI;toast('Você está na roda de conversa.')};
 
 /* ---------- emotes and chat ---------- */
 EMOTES.forEach(em=>{const b=document.createElement('button');b.type='button';b.textContent=em.t;b.style.setProperty('--c',em.c);b.onclick=()=>doEmote(em.k);$('#emotes').appendChild(b)});
