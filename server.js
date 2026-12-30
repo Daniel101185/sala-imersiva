@@ -281,6 +281,14 @@ const pessoas = new Map(); // id -> {ws, rotulo, prof, av, ...}
 function broadcast(msg, exceto) { const s = JSON.stringify(msg); for (const [id, p] of pessoas) if (id !== exceto && p.ws.readyState === 1) p.ws.send(s); }
 function paraAdultos(msg) { const s = JSON.stringify(msg); for (const p of pessoas.values()) if (p.prof && p.ws.readyState === 1) p.ws.send(s); }
 let atencao = false;
+// gravação da tela: o vídeo é feito e salvo no computador do pesquisador; o servidor só guarda quem está gravando, para avisar a turma
+const gravando = new Set(); // ids de conexão
+const msgGravacao = () => ({ t: 'gravacao', ativo: gravando.size > 0, agora: Date.now() });
+function marcarGravacao(id, eu, on) {
+  if (gravando.has(id) === on) return;
+  if (on) gravando.add(id); else gravando.delete(id);
+  broadcast(msgGravacao()); logEvento(eu.rotulo, 'gravacao', on ? 'gravação da tela iniciada' : 'gravação da tela encerrada', 'TURMA');
+}
 const ajudas = new Map(); // id do pedido -> {id, de (id da conexão), rotulo, nome, ts}
 const listaAjudas = () => [...ajudas.values()].map(a => ({ id: a.id, de: a.de, nome: a.nome, ts: a.ts }));
 function pedirAjuda(id, eu, via = 'reação') {
@@ -361,11 +369,12 @@ function lugarSentado(p) {
 function enviarPresenca(id, eu) {
   const g = eu.prof ? 0 : grupoDe(eu.rotulo), say = eu.av && eu.av.say;
   const cheio = JSON.stringify({ t: 'p', id, av: eu.av, lugar: eu.lugar, grupo: g, adulto: eu.prof });
-  let semFala = null;
+  let semFala = null, comRotulo = null; // o rótulo (T1-03) só vai ao pesquisador: na gravação ele aparece no lugar do nome
   for (const [k, q] of pessoas) {
     if (k === id || q.ws.readyState !== 1) continue;
     const ve = !g || !say || q.prof || grupoDe(q.rotulo) === g || (say && say.to === k);
-    if (ve) q.ws.send(cheio);
+    if (q.papel === 'pesquisador') { if (!comRotulo) comRotulo = JSON.stringify({ t: 'p', id, av: eu.av, lugar: eu.lugar, grupo: g, adulto: eu.prof, rot: eu.rotulo }); q.ws.send(comRotulo); }
+    else if (ve) q.ws.send(cheio);
     else { if (!semFala) { const av = Object.assign({}, eu.av); delete av.say; semFala = JSON.stringify({ t: 'p', id, av, lugar: eu.lugar, grupo: g, adulto: eu.prof }); } q.ws.send(semFala); }
   }
 }
@@ -382,10 +391,10 @@ wss.on('connection', (ws, req) => {
   const eu = { ws, rotulo, prof, papel, av: null, emoTs: 0, sayTs: 0, cardTs: 0, vivo: true, lugar: prof ? 0 : lugarDe(rotulo), avJson: '', hist: [] };
   pessoas.set(id, eu);
   logEvento(rotulo, 'entrou');
-  ws.send(JSON.stringify({ t: 'oi', id, professor: prof, papel, registro: registroAtivo(), chat: chatGravado(), paineis: todosPaineis(), atencao,
+  ws.send(JSON.stringify({ t: 'oi', id, professor: prof, papel, registro: registroAtivo(), chat: chatGravado(), gravacao: gravando.size > 0, paineis: todosPaineis(), atencao,
     rotina: lerJSON('rotina', ROTINA_PADRAO), quadro: lerJSON('quadro', QUADRO_PADRAO), ajudas: prof ? listaAjudas() : [],
     meuGrupo: prof ? 0 : grupoDe(rotulo), grupos: listaGrupos(),
-    pessoas: [...pessoas].filter(([k, p]) => k !== id && p.av).map(([k, p]) => ({ id: k, av: p.av, lugar: p.lugar, grupo: p.prof ? 0 : grupoDe(p.rotulo), adulto: p.prof })) }));
+    pessoas: [...pessoas].filter(([k, p]) => k !== id && p.av).map(([k, p]) => ({ id: k, av: p.av, lugar: p.lugar, grupo: p.prof ? 0 : grupoDe(p.rotulo), adulto: p.prof, rot: papel === 'pesquisador' ? p.rotulo : undefined })) }));
   broadcast({ t: 'grupos', lista: listaGrupos() }, id);
   ws.on('pong', () => { eu.vivo = true; });
   ws.on('message', raw => {
@@ -425,6 +434,7 @@ wss.on('connection', (ws, req) => {
       const ng = Math.ceil(al.length / tam); if (al.length > tam && al.length % tam === 1) grupos[al[al.length - 1]] = ng - 1;
       salvarGrupos(papel, 'sorteio em grupos de ' + tam + ': ' + al.map(r => r + '=' + grupos[r]).join(', ')); return; }
     if (m.t === 'grupos-limpar') { grupos = {}; salvarGrupos(papel, 'grupos desfeitos'); return; }
+    if (m.t === 'gravar') { if (papel === 'pesquisador') marcarGravacao(id, eu, !!m.ativo); return; }
     if (m.t === 'sumir') { if (eu.av) { eu.av = null; broadcast({ t: 'saiu', id }, id); } return; }
     if (m.t === 'atendido') { const a = ajudas.get(m.id); if (!a) return; ajudas.delete(m.id); paraAdultos({ t: 'ajudas', lista: listaAjudas() });
       logEvento(rotulo, 'ajuda_atendida', 'espera até ser atendido', a.rotulo, '', (Date.now() - a.ts) / 1000); return; }
@@ -436,6 +446,7 @@ wss.on('connection', (ws, req) => {
     if (m.t === 'quadro-limpar') { const q = lerJSON('quadro', QUADRO_PADRAO); q.cartoes.forEach(c => { c.col = -1; delete c.por; }); setAjuste('quadro', JSON.stringify(q)); broadcast({ t: 'quadro', quadro: q }); return; }
   });
   ws.on('close', () => {
+    marcarGravacao(id, eu, false);
     pessoas.delete(id); broadcast({ t: 'saiu', id }); logEvento(rotulo, 'saiu');
     for (const a of [...ajudas.values()]) if (a.de === id) ajudas.delete(a.id);
     paraAdultos({ t: 'ajudas', lista: listaAjudas() });
